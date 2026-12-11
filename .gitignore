@@ -1,0 +1,54 @@
+# Environment & secret files
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+appsettings.Production.json
+**/secrets.json
+*secrets*.json
+*credentials*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+# .NET / Visual Studio / Rider
+**/bin/
+**/obj/
+**/out/
+**/publish/
+**/.vs/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.DotSettings.user
+backend/Maatiro.Api/wwwroot/uploads/
+
+# Next.js / Node
+**/node_modules/
+**/.next/
+**/dist/
+**/build/
+.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local IDE & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

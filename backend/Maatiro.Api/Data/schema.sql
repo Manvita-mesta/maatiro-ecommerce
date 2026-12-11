@@ -1,0 +1,25 @@
+-- MAATIRO PostgreSQL (Neon) Schema Reference
+-- Note: EF Core automatically creates/migrates all ASP.NET Identity and domain tables on startup.
+-- Use `dotnet ef migrations add InitialCreate` and `dotnet ef database update` when managing migrations via CLI.
+
+-- Key domain tables managed by MaatiroDbContext:
+--   AspNetUsers, AspNetRoles, AspNetUserRoles
+--   "Addresses"
+--   "Categories"
+--   "PackagingTypes"
+--   "Products"
+--   "ProductImages"
+--   "ProductVariants" (Decimal(12,2) Price, DiscountedPrice, PackagingTypeId FK, Unique Sku)
+--   "Inventories" (Unique ProductVariantId FK, StockQuantity, ReservedQuantity, LowStockThreshold)
+--   "InventoryTransactions"
+--   "Carts", "CartItems"
+--   "Wishlists", "WishlistItems"
+--   "Orders" (Unique OrderNumber, OrderStatus, PaymentStatus, Decimal(12,2) totals)
+--   "OrderItems"
+--   "Payments" (RazorpayOrderId, Unique RazorpayPaymentId, RazorpaySignature, VerifiedAt)
+--   "Coupons"
+--   "Reviews"
+--   "NewsletterSubscribers"
+--   "ContactMessages"
+--   "ShippingSettings"
+--   "StoreSettings"

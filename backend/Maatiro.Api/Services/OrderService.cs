@@ -8,9 +8,10 @@ namespace Maatiro.Api.Services;
 public interface IOrderService
 {
     Task<CouponValidationResponse> ValidateCouponAsync(string code, decimal subtotal, CancellationToken ct = default);
+    Task<CheckoutPreviewResponse> GetBuyNowPreviewAsync(BuyNowPreviewRequest req, CancellationToken ct = default);
     Task<OrderDto> CreateOrderFromCartAsync(Guid? userId, string? sessionId, CheckoutRequest req, CancellationToken ct = default);
     Task<CreateRazorpayOrderResponse> InitiatePaymentAsync(Guid orderId, Guid? userId, CancellationToken ct = default);
-    Task<OrderDto> VerifyPaymentAsync(VerifyRazorpayPaymentRequest req, Guid? userId, CancellationToken ct = default);
+    Task<OrderDto> VerifyPaymentAsync(VerifyRazorpayPaymentRequest req, Guid? userId, string? sessionId, CancellationToken ct = default);
     Task<OrderDto> RecordPaymentFailureAsync(RecordPaymentFailureRequest req, Guid? userId, CancellationToken ct = default);
     Task HandleRazorpayWebhookAsync(string rawPayload, string signature, CancellationToken ct = default);
 }
@@ -67,23 +68,96 @@ public class OrderService : IOrderService
         return new CouponValidationResponse(true, normalized, discount, $"Coupon applied: ₹{discount:F2} off.");
     }
 
+    public async Task<CheckoutPreviewResponse> GetBuyNowPreviewAsync(BuyNowPreviewRequest req, CancellationToken ct = default)
+    {
+        if (req.Quantity < 1 || req.Quantity > 99)
+            throw new InvalidOperationException("Quantity must be between 1 and 99.");
+
+        var item = await BuildDirectBuyItemAsync(req.ProductVariantId, req.Quantity, ct);
+        var hasUnpriced = !item.UnitPrice.HasValue || item.UnitPrice.Value <= 0;
+        var hasStockIssues = item.AvailableStock < req.Quantity;
+        var subtotal = item.LineTotal;
+
+        decimal discount = 0m;
+        string? appliedCoupon = null;
+        string? couponMsg = null;
+        if (!string.IsNullOrWhiteSpace(req.CouponCode))
+        {
+            var check = await ValidateCouponAsync(req.CouponCode, subtotal, ct);
+            couponMsg = check.Message;
+            if (check.IsValid)
+            {
+                discount = check.DiscountAmount;
+                appliedCoupon = check.Code;
+            }
+        }
+
+        var shipping = await _db.ShippingSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var taxableSubtotal = Math.Max(0m, subtotal - discount);
+        decimal shippingCharge = 0m;
+        if (shipping != null && taxableSubtotal > 0)
+        {
+            shippingCharge = (shipping.IsFreeShippingEnabled && taxableSubtotal >= shipping.FreeShippingThreshold)
+                ? 0m
+                : shipping.FlatRate;
+        }
+
+        return new CheckoutPreviewResponse(
+            new List<CartItemDto> { item },
+            req.Quantity,
+            subtotal,
+            discount,
+            shippingCharge,
+            taxableSubtotal + shippingCharge,
+            appliedCoupon,
+            couponMsg,
+            shipping?.EstimatedDeliveryDays,
+            hasUnpriced,
+            hasStockIssues
+        );
+    }
+
     public async Task<OrderDto> CreateOrderFromCartAsync(Guid? userId, string? sessionId, CheckoutRequest req, CancellationToken ct = default)
     {
-        var cart = await _cartService.GetCartAsync(userId, sessionId, ct);
-        if (cart.Items.Count == 0)
-            throw new InvalidOperationException("Your shopping cart is empty.");
+        List<CartItemDto> lineItems;
+        decimal subtotal;
 
-        if (cart.HasUnpricedItems)
-            throw new InvalidOperationException("One or more items in your cart do not yet have a configured price. Please enquire on WhatsApp or configure pricing in Admin.");
+        if (req.DirectBuyVariantId.HasValue)
+        {
+            var qty = req.DirectBuyQuantity ?? 1;
+            if (qty < 1 || qty > 99)
+                throw new InvalidOperationException("Quantity must be between 1 and 99.");
 
-        if (cart.HasStockIssues)
-            throw new InvalidOperationException("One or more items exceed available stock. Please adjust quantities before checkout.");
+            var directItem = await BuildDirectBuyItemAsync(req.DirectBuyVariantId.Value, qty, ct);
+            if (!directItem.UnitPrice.HasValue || directItem.UnitPrice.Value <= 0)
+                throw new InvalidOperationException("Selected product does not yet have a configured price.");
+            if (directItem.AvailableStock < qty)
+                throw new InvalidOperationException($"Only {directItem.AvailableStock} units are available in stock.");
+
+            lineItems = new List<CartItemDto> { directItem };
+            subtotal = directItem.LineTotal;
+        }
+        else
+        {
+            var cart = await _cartService.GetCartAsync(userId, sessionId, ct);
+            if (cart.Items.Count == 0)
+                throw new InvalidOperationException("Your shopping cart is empty.");
+
+            if (cart.HasUnpricedItems)
+                throw new InvalidOperationException("One or more items in your cart do not yet have a configured price. Please enquire on WhatsApp or configure pricing in Admin.");
+
+            if (cart.HasStockIssues)
+                throw new InvalidOperationException("One or more items exceed available stock. Please adjust quantities before checkout.");
+
+            lineItems = cart.Items;
+            subtotal = cart.Subtotal;
+        }
 
         decimal discount = 0m;
         string? appliedCoupon = null;
         if (!string.IsNullOrWhiteSpace(req.CouponCode))
         {
-            var couponCheck = await ValidateCouponAsync(req.CouponCode, cart.Subtotal, ct);
+            var couponCheck = await ValidateCouponAsync(req.CouponCode, subtotal, ct);
             if (!couponCheck.IsValid)
                 throw new InvalidOperationException(couponCheck.Message);
             discount = couponCheck.DiscountAmount;
@@ -91,7 +165,7 @@ public class OrderService : IOrderService
         }
 
         var shipping = await _db.ShippingSettings.FirstOrDefaultAsync(ct);
-        var taxableSubtotal = Math.Max(0m, cart.Subtotal - discount);
+        var taxableSubtotal = Math.Max(0m, subtotal - discount);
         decimal shippingCharge = 0m;
         if (shipping != null && taxableSubtotal > 0)
         {
@@ -120,7 +194,7 @@ public class OrderService : IOrderService
             State = req.State.Trim(),
             PinCode = req.PinCode.Trim(),
             Landmark = req.Landmark?.Trim(),
-            Subtotal = cart.Subtotal,
+            Subtotal = subtotal,
             DiscountAmount = discount,
             ShippingCharge = shippingCharge,
             TotalAmount = totalAmount,
@@ -130,7 +204,7 @@ public class OrderService : IOrderService
             Notes = req.Notes?.Trim()
         };
 
-        foreach (var item in cart.Items)
+        foreach (var item in lineItems)
         {
             order.Items.Add(new OrderItem
             {
@@ -149,6 +223,34 @@ public class OrderService : IOrderService
         }
 
         _db.Orders.Add(order);
+
+        if (userId.HasValue && req.SaveAddress)
+        {
+            var existingAddresses = await _db.Addresses.Where(a => a.UserId == userId.Value).ToListAsync(ct);
+            var alreadySaved = existingAddresses.Any(a =>
+                string.Equals(a.HouseFlatNumber, order.HouseFlatNumber, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(a.Street, order.Street, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(a.PinCode, order.PinCode, StringComparison.OrdinalIgnoreCase));
+
+            if (!alreadySaved)
+            {
+                _db.Addresses.Add(new Address
+                {
+                    UserId = userId.Value,
+                    FullName = order.CustomerName,
+                    Phone = order.CustomerPhone,
+                    HouseFlatNumber = order.HouseFlatNumber,
+                    Street = order.Street,
+                    Area = order.Area,
+                    City = order.City,
+                    State = order.State,
+                    PinCode = order.PinCode,
+                    Landmark = order.Landmark,
+                    IsDefault = existingAddresses.Count == 0
+                });
+            }
+        }
+
         await _db.SaveChangesAsync(ct);
 
         return order.ToDto();
@@ -179,7 +281,7 @@ public class OrderService : IOrderService
                 null,
                 amountInPaise,
                 "INR",
-                "Razorpay API keys (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) are not configured. Configure environment variables to process live UPI/Card payments."
+                "Razorpay API keys (Razorpay__KeyId and Razorpay__KeySecret) are not configured. Configure environment variables to process live UPI/Card payments."
             );
         }
 
@@ -211,7 +313,7 @@ public class OrderService : IOrderService
         return new CreateRazorpayOrderResponse(true, order.Id, order.OrderNumber, rzpOrderId, _razorpay.KeyId, amountInPaise, "INR", null);
     }
 
-    public async Task<OrderDto> VerifyPaymentAsync(VerifyRazorpayPaymentRequest req, Guid? userId, CancellationToken ct = default)
+    public async Task<OrderDto> VerifyPaymentAsync(VerifyRazorpayPaymentRequest req, Guid? userId, string? sessionId, CancellationToken ct = default)
     {
         // Idempotent duplicate check
         var alreadyVerified = await _db.Payments.AnyAsync(p => p.RazorpayPaymentId == req.RazorpayPaymentId && p.Status == "Captured", ct);
@@ -224,6 +326,10 @@ public class OrderService : IOrderService
         var order = await LoadOrderAsync(req.OrderId, ct);
         if (order.UserId.HasValue && userId != order.UserId)
             throw new UnauthorizedAccessException("You do not have access to this order.");
+
+        if (string.IsNullOrWhiteSpace(req.RazorpayOrderId) ||
+            !order.Payments.Any(p => p.RazorpayOrderId == req.RazorpayOrderId))
+            throw new InvalidOperationException("Payment order reference does not match this order.");
 
         if (!_razorpay.VerifyPaymentSignature(req.RazorpayOrderId, req.RazorpayPaymentId, req.RazorpaySignature))
         {
@@ -244,15 +350,18 @@ public class OrderService : IOrderService
             throw new InvalidOperationException("Payment signature verification failed.");
         }
 
-        await FinalizePaidOrderAsync(order, req.RazorpayOrderId, req.RazorpayPaymentId, req.RazorpaySignature, req.Method, null, ct);
+        var finalizedNow = await FinalizePaidOrderAsync(order, req.RazorpayOrderId, req.RazorpayPaymentId, req.RazorpaySignature, req.Method, null, ct);
 
-        if (order.UserId.HasValue)
+        if (finalizedNow)
         {
-            await _cartService.ClearCartAsync(order.UserId, null, ct);
-        }
+            if (req.ClearCart)
+            {
+                await _cartService.ClearCartAsync(order.UserId, sessionId, ct);
+            }
 
-        try { await _email.SendOrderConfirmationAsync(order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "Order confirmation email failed."); }
-        try { await _whatsApp.SendOrderConfirmationAsync(order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "WhatsApp confirmation failed."); }
+            try { await _email.SendOrderConfirmationAsync(order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "Order confirmation email failed."); }
+            try { await _whatsApp.SendOrderConfirmationAsync(order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "WhatsApp confirmation failed."); }
+        }
 
         return (await LoadOrderAsync(order.Id, ct)).ToDto();
     }
@@ -297,17 +406,42 @@ public class OrderService : IOrderService
         if (!_razorpay.VerifyWebhookSignature(rawPayload, signature))
             throw new UnauthorizedAccessException("Invalid Razorpay webhook signature.");
 
-        using var doc = System.Text.Json.JsonDocument.Parse(rawPayload);
-        var eventType = doc.RootElement.GetProperty("event").GetString();
-        if (eventType == "payment.captured")
+        System.Text.Json.JsonDocument doc;
+        try
         {
-            var entity = doc.RootElement.GetProperty("payload").GetProperty("payment").GetProperty("entity");
-            var rzpOrderId = entity.GetProperty("order_id").GetString();
-            var rzpPaymentId = entity.GetProperty("id").GetString();
+            doc = System.Text.Json.JsonDocument.Parse(rawPayload);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            throw new InvalidOperationException("Invalid Razorpay webhook JSON payload.");
+        }
+
+        using (doc)
+        {
+            var root = doc.RootElement;
+            var eventType = root.TryGetProperty("event", out var evProp) ? evProp.GetString() : null;
+            if (string.IsNullOrWhiteSpace(eventType)) return;
+
+            if (!root.TryGetProperty("payload", out var payloadEl) ||
+                !payloadEl.TryGetProperty("payment", out var payEl) ||
+                !payEl.TryGetProperty("entity", out var entity))
+            {
+                return;
+            }
+
+            var rzpOrderId = entity.TryGetProperty("order_id", out var oidProp) ? oidProp.GetString() : null;
+            var rzpPaymentId = entity.TryGetProperty("id", out var pidProp) ? pidProp.GetString() : null;
             var method = entity.TryGetProperty("method", out var mProp) ? mProp.GetString() : null;
 
-            if (!string.IsNullOrEmpty(rzpOrderId) && !string.IsNullOrEmpty(rzpPaymentId))
+            if (string.IsNullOrWhiteSpace(rzpOrderId)) return;
+
+            if (eventType == "payment.captured" && !string.IsNullOrWhiteSpace(rzpPaymentId))
             {
+                // Idempotent duplicate webhook guard
+                var alreadyCaptured = await _db.Payments.AnyAsync(
+                    p => p.RazorpayPaymentId == rzpPaymentId && p.Status == "Captured", ct);
+                if (alreadyCaptured) return;
+
                 var payment = await _db.Payments
                     .Include(p => p.Order)
                         .ThenInclude(o => o.Items)
@@ -315,13 +449,40 @@ public class OrderService : IOrderService
 
                 if (payment != null && payment.Order.PaymentStatus != PaymentStatus.Paid)
                 {
-                    await FinalizePaidOrderAsync(payment.Order, rzpOrderId, rzpPaymentId, signature, method, rawPayload, ct);
+                    var finalizedNow = await FinalizePaidOrderAsync(payment.Order, rzpOrderId, rzpPaymentId, signature, method, rawPayload, ct);
+                    if (finalizedNow)
+                    {
+                        if (payment.Order.UserId.HasValue)
+                        {
+                            await _cartService.ClearCartAsync(payment.Order.UserId, null, ct);
+                        }
+                        try { await _email.SendOrderConfirmationAsync(payment.Order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "Webhook order confirmation email failed."); }
+                        try { await _whatsApp.SendOrderConfirmationAsync(payment.Order, ct); } catch (Exception ex) { _logger.LogWarning(ex, "Webhook WhatsApp confirmation failed."); }
+                    }
+                }
+            }
+            else if (eventType == "payment.failed")
+            {
+                var reason = entity.TryGetProperty("error_description", out var errProp) ? errProp.GetString() : "Razorpay payment failed";
+                var payment = await _db.Payments
+                    .Include(p => p.Order)
+                    .FirstOrDefaultAsync(p => p.RazorpayOrderId == rzpOrderId, ct);
+
+                if (payment != null && payment.Order.PaymentStatus != PaymentStatus.Paid)
+                {
+                    payment.Order.PaymentStatus = PaymentStatus.Failed;
+                    payment.Order.OrderStatus = OrderStatus.PaymentFailed;
+                    payment.Order.UpdatedAt = DateTime.UtcNow;
+                    payment.Status = "Failed";
+                    payment.FailureReason = reason;
+                    payment.RawWebhookPayload = rawPayload;
+                    await _db.SaveChangesAsync(ct);
                 }
             }
         }
     }
 
-    private async Task FinalizePaidOrderAsync(
+    private async Task<bool> FinalizePaidOrderAsync(
         Order order,
         string rzpOrderId,
         string rzpPaymentId,
@@ -332,7 +493,21 @@ public class OrderService : IOrderService
     {
         using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-        // Verify & deduct stock atomically
+        // Atomic conditional update prevents double stock deduction if verify-payment & webhook run concurrently
+        var claimed = await _db.Orders
+            .Where(o => o.Id == order.Id && o.PaymentStatus != PaymentStatus.Paid)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.PaymentStatus, PaymentStatus.Paid)
+                .SetProperty(o => o.OrderStatus, OrderStatus.Confirmed)
+                .SetProperty(o => o.UpdatedAt, DateTime.UtcNow), ct);
+
+        if (claimed == 0)
+        {
+            await tx.RollbackAsync(ct);
+            return false;
+        }
+
+        // Verify & deduct stock atomically within the same transaction
         foreach (var item in order.Items)
         {
             var inv = await _db.Inventories.FirstOrDefaultAsync(i => i.ProductVariantId == item.ProductVariantId, ct);
@@ -368,16 +543,55 @@ public class OrderService : IOrderService
         payment.RazorpayPaymentId = rzpPaymentId;
         payment.RazorpaySignature = signature;
         payment.Status = "Captured";
-        payment.Method = method;
-        payment.RawWebhookPayload = rawWebhook;
+        payment.Method = method ?? payment.Method;
+        payment.RawWebhookPayload = rawWebhook ?? payment.RawWebhookPayload;
         payment.VerifiedAt = DateTime.UtcNow;
 
         order.PaymentStatus = PaymentStatus.Paid;
         order.OrderStatus = OrderStatus.Confirmed;
         order.UpdatedAt = DateTime.UtcNow;
+        _db.Entry(order).State = EntityState.Unchanged;
 
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        return true;
+    }
+
+    private async Task<CartItemDto> BuildDirectBuyItemAsync(Guid variantId, int quantity, CancellationToken ct)
+    {
+        var v = await _db.ProductVariants
+            .AsNoTracking()
+            .Include(x => x.Product).ThenInclude(p => p.Images)
+            .Include(x => x.PackagingType)
+            .Include(x => x.Inventory)
+            .FirstOrDefaultAsync(x => x.Id == variantId && x.IsActive && x.Product.IsActive, ct)
+            ?? throw new KeyNotFoundException("Selected product variant was not found.");
+
+        var p = v.Product;
+        var img = p.Images.OrderByDescending(x => x.IsPrimary).ThenBy(x => x.DisplayOrder).FirstOrDefault()?.ImageUrl;
+        var stock = v.Inventory?.StockQuantity ?? 0;
+        var effective = v.DiscountedPrice ?? v.Price ?? 0m;
+
+        return new CartItemDto(
+            v.Id,
+            p.Id,
+            p.Name,
+            p.Slug,
+            v.Id,
+            v.VariantName,
+            v.PackagingType?.Name ?? "Other",
+            v.PackSizeLabel,
+            v.WeightOrVolume,
+            v.NumberOfItems,
+            v.Sku,
+            img,
+            v.Price,
+            v.DiscountedPrice,
+            effective,
+            effective * quantity,
+            quantity,
+            stock
+        );
     }
 
     private async Task<Order> LoadOrderAsync(Guid orderId, CancellationToken ct)

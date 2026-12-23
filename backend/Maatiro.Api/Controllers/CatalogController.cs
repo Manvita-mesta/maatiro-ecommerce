@@ -135,11 +135,12 @@ public class CatalogController : BaseApiController
     }
 
     [HttpGet("products/{slug}/related")]
-    public async Task<ActionResult<List<ProductDto>>> GetRelatedProducts(string slug, CancellationToken ct)
+    public async Task<ActionResult<List<ProductDto>>> GetRelatedProducts(string slug, [FromQuery] int count = 4, CancellationToken ct = default)
     {
-        var current = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug, ct);
+        var current = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug && p.IsActive, ct);
         if (current == null) return Ok(new List<ProductDto>());
 
+        var take = Math.Clamp(count, 1, 12);
         var related = await _db.Products
             .AsNoTracking()
             .Include(p => p.Category)
@@ -150,10 +151,66 @@ public class CatalogController : BaseApiController
             .Where(p => p.IsActive && p.Id != current.Id)
             .OrderByDescending(p => p.CategoryId == current.CategoryId)
             .ThenByDescending(p => p.IsFeatured)
-            .Take(4)
+            .ThenByDescending(p => p.CreatedAt)
+            .Take(take)
             .ToListAsync(ct);
 
         return Ok(related.Select(p => p.ToDto()).ToList());
+    }
+
+    [HttpGet("products/{slug}/suggestions")]
+    public async Task<ActionResult<List<ProductDto>>> GetSuggestedProducts(
+        string slug,
+        [FromQuery] int count = 4,
+        [FromQuery] string? excludeIds = null,
+        CancellationToken ct = default)
+    {
+        var current = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug && p.IsActive, ct);
+        if (current == null) return Ok(new List<ProductDto>());
+
+        var take = Math.Clamp(count, 1, 12);
+        var excluded = new HashSet<Guid> { current.Id };
+        if (!string.IsNullOrWhiteSpace(excludeIds))
+        {
+            foreach (var part in excludeIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (Guid.TryParse(part, out var parsed)) excluded.Add(parsed);
+            }
+        }
+
+        var suggestions = await _db.Products
+            .AsNoTracking()
+            .Include(p => p.Category)
+            .Include(p => p.Images)
+            .Include(p => p.Variants).ThenInclude(v => v.PackagingType)
+            .Include(p => p.Variants).ThenInclude(v => v.Inventory)
+            .Include(p => p.Reviews)
+            .Where(p => p.IsActive && !excluded.Contains(p.Id))
+            .OrderByDescending(p => p.IsFeatured)
+            .ThenByDescending(p => p.CategoryId != current.CategoryId)
+            .ThenByDescending(p => p.CreatedAt)
+            .Take(take)
+            .ToListAsync(ct);
+
+        if (suggestions.Count < take)
+        {
+            var already = suggestions.Select(s => s.Id).Append(current.Id).ToHashSet();
+            var backfill = await _db.Products
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .Include(p => p.Images)
+                .Include(p => p.Variants).ThenInclude(v => v.PackagingType)
+                .Include(p => p.Variants).ThenInclude(v => v.Inventory)
+                .Include(p => p.Reviews)
+                .Where(p => p.IsActive && !already.Contains(p.Id))
+                .OrderByDescending(p => p.IsFeatured)
+                .ThenByDescending(p => p.CreatedAt)
+                .Take(take - suggestions.Count)
+                .ToListAsync(ct);
+            suggestions.AddRange(backfill);
+        }
+
+        return Ok(suggestions.Select(p => p.ToDto()).ToList());
     }
 
     [HttpGet("products/{productId:guid}/reviews")]

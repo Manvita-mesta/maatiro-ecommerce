@@ -14,7 +14,30 @@ public record CheckoutRequest(
     [Required] string PinCode,
     string? Landmark,
     string? CouponCode,
-    string? Notes
+    string? Notes,
+    Guid? DirectBuyVariantId = null,
+    int? DirectBuyQuantity = null,
+    bool SaveAddress = false
+);
+
+public record BuyNowPreviewRequest(
+    [Required] Guid ProductVariantId,
+    [Range(1, 99)] int Quantity = 1,
+    string? CouponCode = null
+);
+
+public record CheckoutPreviewResponse(
+    List<CartItemDto> Items,
+    int TotalItems,
+    decimal Subtotal,
+    decimal DiscountAmount,
+    decimal ShippingCharge,
+    decimal TotalAmount,
+    string? CouponCode,
+    string? CouponMessage,
+    string? EstimatedDeliveryDays,
+    bool HasUnpricedItems,
+    bool HasStockIssues
 );
 
 public record ValidateCouponRequest(string Code, decimal Subtotal);
@@ -100,7 +123,8 @@ public record VerifyRazorpayPaymentRequest(
     [Required] string RazorpayOrderId,
     [Required] string RazorpayPaymentId,
     [Required] string RazorpaySignature,
-    string? Method = null
+    string? Method = null,
+    bool ClearCart = true
 );
 
 public record RecordPaymentFailureRequest(

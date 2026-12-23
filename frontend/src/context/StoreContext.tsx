@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiFetch, getStoredToken } from "@/lib/api";
-import { Cart, Category, StoreSettings, UserProfile, WishlistItem } from "@/types";
+import { Cart, Category, CheckoutPreview, ShippingSettings, StoreSettings, UserProfile, WishlistItem } from "@/types";
 
 export interface Toast {
   id: string;
@@ -17,6 +17,7 @@ interface StoreContextValue {
   wishlist: WishlistItem[];
   categories: Category[];
   storeSettings: StoreSettings;
+  shippingSettings: ShippingSettings;
   backendReachable: boolean;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
@@ -29,9 +30,11 @@ interface StoreContextValue {
   refreshWishlist: () => Promise<void>;
   refreshStoreData: () => Promise<void>;
   addToCart: (variantId: string, quantity?: number) => Promise<boolean>;
+  buyNow: (variantId: string, quantity?: number) => Promise<boolean>;
   updateCartItem: (itemId: string, quantity: number, newVariantId?: string) => Promise<void>;
   removeCartItem: (itemId: string) => Promise<void>;
   toggleWishlist: (productId: string, variantId?: string) => Promise<void>;
+  removeWishlistItem: (wishlistItemId: string) => Promise<void>;
   moveWishlistToCart: (wishlistItemId: string) => Promise<void>;
   isInWishlist: (productId: string) => boolean;
 }
@@ -75,6 +78,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [shippingSettings, setShippingSettings] = useState<ShippingSettings>({
+    flatRate: 0,
+    freeShippingThreshold: 0,
+    isFreeShippingEnabled: false,
+    estimatedDeliveryDays: "",
+  });
   const [backendReachable, setBackendReachable] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -112,12 +121,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refreshStoreData = useCallback(async () => {
     try {
-      const [settings, cats] = await Promise.all([
+      const [settings, cats, shipping] = await Promise.all([
         apiFetch<StoreSettings>("/api/store/settings"),
         apiFetch<Category[]>("/api/catalog/categories"),
+        apiFetch<ShippingSettings>("/api/store/shipping").catch(() => null),
       ]);
       setStoreSettings(settings);
       setCategories(cats);
+      if (shipping) setShippingSettings(shipping);
       setBackendReachable(true);
     } catch {
       setBackendReachable(false);
@@ -165,6 +176,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     async (variantId: string, quantity = 1): Promise<boolean> => {
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+        showToast("Please select a valid quantity (1–99).", "error");
+        return false;
+      }
       try {
         const updated = await apiFetch<Cart>("/api/cart/items", {
           method: "POST",
@@ -175,6 +190,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return true;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Could not add item to cart.", "error");
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const buyNow = useCallback(
+    async (variantId: string, quantity = 1): Promise<boolean> => {
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+        showToast("Please select a valid quantity (1–99).", "error");
+        return false;
+      }
+      try {
+        const preview = await apiFetch<CheckoutPreview>("/api/orders/buy-now-preview", {
+          method: "POST",
+          body: JSON.stringify({ productVariantId: variantId, quantity }),
+        });
+        if (preview.hasUnpricedItems) {
+          showToast("Price is not configured yet for this product.", "error");
+          return false;
+        }
+        if (preview.hasStockIssues) {
+          const avail = preview.items[0]?.availableStock ?? 0;
+          showToast(avail > 0 ? `Only ${avail} units available in stock.` : "This product is currently out of stock.", "error");
+          return false;
+        }
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem("maatiro_buy_now", JSON.stringify({ variantId, quantity }));
+        }
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Unable to prepare Buy Now checkout.", "error");
         return false;
       }
     },
@@ -232,6 +279,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [wishlist, showToast]
   );
 
+  const removeWishlistItem = useCallback(
+    async (wishlistItemId: string) => {
+      try {
+        const updated = await apiFetch<WishlistItem[]>(`/api/wishlist/items/${wishlistItemId}`, {
+          method: "DELETE",
+        });
+        setWishlist(updated);
+        showToast("Removed from wishlist.", "info");
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Could not remove item.", "error");
+      }
+    },
+    [showToast]
+  );
+
   const moveWishlistToCart = useCallback(
     async (wishlistItemId: string) => {
       try {
@@ -262,6 +324,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         wishlist,
         categories,
         storeSettings,
+        shippingSettings,
         backendReachable,
         searchOpen,
         setSearchOpen,
@@ -274,9 +337,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         refreshWishlist,
         refreshStoreData,
         addToCart,
+        buyNow,
         updateCartItem,
         removeCartItem,
         toggleWishlist,
+        removeWishlistItem,
         moveWishlistToCart,
         isInWishlist,
       }}

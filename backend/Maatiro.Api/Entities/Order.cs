@@ -6,6 +6,7 @@ public enum OrderStatus
     Confirmed,
     Processing,
     Shipped,
+    OutForDelivery,
     Delivered,
     Cancelled,
     PaymentFailed

@@ -160,7 +160,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5">
           {categories.map((cat) => (
             <Link
               key={cat.id}
@@ -213,13 +213,13 @@ export default function HomePage() {
           </div>
 
           {loadingFeatured ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-88 rounded-2xl bg-white/70 animate-pulse border border-[#A8B49A]/20" />
+                <div key={i} className="h-72 sm:h-88 rounded-2xl bg-white/70 animate-pulse border border-[#A8B49A]/20" />
               ))}
             </div>
           ) : featuredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

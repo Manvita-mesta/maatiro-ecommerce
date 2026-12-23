@@ -25,6 +25,12 @@ public class OrdersController : BaseApiController
         return Ok(await _orderService.ValidateCouponAsync(req.Code, req.Subtotal, ct));
     }
 
+    [HttpPost("buy-now-preview")]
+    public async Task<ActionResult<CheckoutPreviewResponse>> BuyNowPreview([FromBody] BuyNowPreviewRequest req, CancellationToken ct)
+    {
+        return Ok(await _orderService.GetBuyNowPreviewAsync(req, ct));
+    }
+
     [HttpPost("checkout")]
     public async Task<ActionResult<OrderDto>> Checkout([FromBody] CheckoutRequest req, CancellationToken ct)
     {
@@ -41,7 +47,7 @@ public class OrdersController : BaseApiController
     [HttpPost("verify-payment")]
     public async Task<ActionResult<OrderDto>> VerifyPayment([FromBody] VerifyRazorpayPaymentRequest req, CancellationToken ct)
     {
-        return Ok(await _orderService.VerifyPaymentAsync(req, GetCurrentUserId(), ct));
+        return Ok(await _orderService.VerifyPaymentAsync(req, GetCurrentUserId(), GetSessionId(), ct));
     }
 
     [HttpPost("payment-failed")]

@@ -168,8 +168,9 @@ public class AdminController : BaseApiController
         _db.ProductImages.RemoveRange(product.Images);
         foreach (var img in req.Images)
         {
-            product.Images.Add(new ProductImage
+            _db.ProductImages.Add(new ProductImage
             {
+                ProductId = product.Id,
                 ImageUrl = img.ImageUrl.Trim(),
                 AltText = img.AltText?.Trim(),
                 ImageType = img.ImageType,
@@ -213,11 +214,12 @@ public class AdminController : BaseApiController
 
                 if (existing.Inventory == null)
                 {
-                    existing.Inventory = new Inventory
+                    _db.Inventories.Add(new Inventory
                     {
+                        ProductVariantId = existing.Id,
                         StockQuantity = Math.Max(0, vReq.StockQuantity),
                         LowStockThreshold = Math.Max(0, vReq.LowStockThreshold)
-                    };
+                    });
                 }
                 else
                 {
@@ -228,8 +230,9 @@ public class AdminController : BaseApiController
             }
             else
             {
-                product.Variants.Add(new ProductVariant
+                _db.ProductVariants.Add(new ProductVariant
                 {
+                    ProductId = product.Id,
                     PackagingTypeId = vReq.PackagingTypeId,
                     VariantName = vReq.VariantName.Trim(),
                     PackSizeLabel = vReq.PackSizeLabel?.Trim(),
@@ -432,6 +435,33 @@ public class AdminController : BaseApiController
         if (!Enum.TryParse<OrderStatus>(req.OrderStatus, true, out var nextStatus))
             return BadRequest(new { error = "Invalid order status." });
 
+        var prevStatus = order.OrderStatus;
+        if (prevStatus == OrderStatus.Delivered && nextStatus == OrderStatus.Cancelled)
+            return BadRequest(new { error = "Delivered orders cannot be cancelled." });
+
+        using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+        if (nextStatus == OrderStatus.Cancelled && prevStatus != OrderStatus.Cancelled && order.PaymentStatus == PaymentStatus.Paid)
+        {
+            foreach (var item in order.Items)
+            {
+                var inv = await _db.Inventories.FirstOrDefaultAsync(i => i.ProductVariantId == item.ProductVariantId, ct);
+                if (inv != null)
+                {
+                    inv.StockQuantity += item.Quantity;
+                    inv.UpdatedAt = DateTime.UtcNow;
+                    _db.InventoryTransactions.Add(new InventoryTransaction
+                    {
+                        InventoryId = inv.Id,
+                        QuantityChange = item.Quantity,
+                        BalanceAfter = inv.StockQuantity,
+                        Reason = "OrderCancelled",
+                        ReferenceId = order.OrderNumber
+                    });
+                }
+            }
+        }
+
         order.OrderStatus = nextStatus;
         if (req.TrackingNumber != null) order.TrackingNumber = req.TrackingNumber.Trim();
         if (req.ShippingCarrier != null) order.ShippingCarrier = req.ShippingCarrier.Trim();
@@ -439,6 +469,7 @@ public class AdminController : BaseApiController
         order.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return Ok(order.ToDto());
     }
 

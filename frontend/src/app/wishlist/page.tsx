@@ -2,21 +2,19 @@
 
 import React from "react";
 import Link from "next/link";
-import { Heart, ShoppingBag, Trash2, ArrowRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Heart, ShoppingBag, Trash2, ArrowRight, Zap } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { apiFetch, resolveAssetUrl } from "@/lib/api";
+import { resolveAssetUrl } from "@/lib/api";
 
 export default function WishlistPage() {
-  const { wishlist, moveWishlistToCart, refreshWishlist, showToast } = useStore();
+  const router = useRouter();
+  const { wishlist, moveWishlistToCart, removeWishlistItem, buyNow } = useStore();
 
-  const handleRemove = async (itemId: string) => {
-    try {
-      await apiFetch(`/api/wishlist/items/${itemId}`, { method: "DELETE" });
-      await refreshWishlist();
-      showToast("Removed from wishlist.", "info");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not remove item.", "error");
-    }
+  const handleBuyNow = async (variantId?: string | null) => {
+    if (!variantId) return;
+    const ok = await buyNow(variantId, 1);
+    if (ok) router.push("/checkout?mode=buy-now");
   };
 
   if (wishlist.length === 0) {
@@ -43,48 +41,91 @@ export default function WishlistPage() {
         My Wishlist ({wishlist.length})
       </h1>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
         {wishlist.map((item) => {
           const price = item.discountedPrice ?? item.price;
+          const originalPrice =
+            item.discountedPrice && item.price && item.price > item.discountedPrice ? item.price : null;
           const hasPrice = typeof price === "number" && price > 0;
           return (
             <div
               key={item.id}
-              className="bg-white rounded-2xl border border-[#A8B49A]/30 overflow-hidden botanical-shadow flex flex-col"
+              role="link"
+              tabIndex={0}
+              onClick={() => router.push(`/products/${item.productSlug}`)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  router.push(`/products/${item.productSlug}`);
+                }
+              }}
+              className="cursor-pointer bg-white rounded-2xl border border-[#A8B49A]/30 overflow-hidden botanical-shadow flex flex-col min-w-0"
             >
-              <Link href={`/products/${item.productSlug}`} className="aspect-[4/3] bg-[#F3EBDD] overflow-hidden">
-                <img src={resolveAssetUrl(item.imageUrl)} alt={item.productName} className="w-full h-full object-cover" />
-              </Link>
-              <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div className="relative aspect-square bg-[#F3EBDD] overflow-hidden">
+                <Link href={`/products/${item.productSlug}`} onClick={(e) => e.stopPropagation()} className="block w-full h-full">
+                  <img src={resolveAssetUrl(item.imageUrl)} alt={item.productName} className="w-full h-full object-cover" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeWishlistItem(item.id);
+                  }}
+                  className="absolute top-2 right-2 p-1.5 sm:p-2 rounded-full bg-white/90 text-[#79583D] hover:text-red-700 shadow-sm"
+                  aria-label="Remove from wishlist"
+                >
+                  <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                </button>
+              </div>
+
+              <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
                 <div>
-                  <Link href={`/products/${item.productSlug}`} className="font-serif text-xl font-semibold text-[#344B35]">
+                  <Link href={`/products/${item.productSlug}`} onClick={(e) => e.stopPropagation()} className="font-serif text-base sm:text-lg font-semibold text-[#344B35] hover:text-[#B28A42] line-clamp-1">
                     {item.productName}
                   </Link>
                   {item.variantName && (
-                    <p className="text-xs text-[#66734B] mt-1">
+                    <p className="text-[11px] text-[#66734B] mt-0.5 line-clamp-1">
                       {item.variantName} {item.packagingTypeName ? `· ${item.packagingTypeName}` : ""}
                     </p>
                   )}
-                  <p className="text-sm font-semibold text-[#344B35] mt-2">
-                    {hasPrice ? `₹${price!.toFixed(2)}` : "Price configurable in Admin"}
-                  </p>
+                  <div className="flex items-baseline gap-1.5 mt-1.5 flex-wrap">
+                    {hasPrice ? (
+                      <>
+                        <span className="text-sm sm:text-base font-semibold text-[#344B35]">₹{price!.toFixed(2)}</span>
+                        {originalPrice && (
+                          <span className="text-xs line-through text-[#A8B49A]">₹{originalPrice.toFixed(2)}</span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-[#79583D]">Price configurable in Admin</span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2" onClick={(e) => e.stopPropagation()}>
                   <button
-                    onClick={() => moveWishlistToCart(item.id)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveWishlistToCart(item.id);
+                    }}
                     disabled={!item.inStock || !hasPrice}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#344B35] hover:bg-[#66734B] text-white py-2.5 text-xs font-semibold disabled:opacity-45 transition-colors"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#344B35] hover:bg-[#66734B] text-white py-2 px-2.5 text-[11px] sm:text-xs font-semibold disabled:opacity-45 transition-colors"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    Move to Cart
+                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                    <span>Move to Cart</span>
                   </button>
                   <button
-                    onClick={() => handleRemove(item.id)}
-                    className="p-2.5 rounded-xl border border-[#A8B49A]/40 text-[#79583D] hover:bg-[#F3EBDD]"
-                    aria-label="Remove from wishlist"
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleBuyNow(item.productVariantId);
+                    }}
+                    disabled={!item.inStock || !hasPrice || !item.productVariantId}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-[#344B35]/35 bg-[#F8F4E9] text-[#344B35] hover:bg-[#B28A42] hover:text-white hover:border-[#B28A42] py-2 px-2.5 text-[11px] sm:text-xs font-semibold disabled:opacity-45 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Zap className="w-3.5 h-3.5 shrink-0" />
+                    <span>Buy Now</span>
                   </button>
                 </div>
               </div>

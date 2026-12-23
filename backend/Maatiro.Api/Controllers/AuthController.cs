@@ -15,6 +15,7 @@ public class AuthController : BaseApiController
     private readonly UserManager<AppUser> _userManager;
     private readonly IJwtTokenService _jwt;
     private readonly ICartService _cartService;
+    private readonly IWishlistService _wishlistService;
     private readonly IEmailService _emailService;
     private readonly MaatiroDbContext _db;
 
@@ -22,12 +23,14 @@ public class AuthController : BaseApiController
         UserManager<AppUser> userManager,
         IJwtTokenService jwt,
         ICartService cartService,
+        IWishlistService wishlistService,
         IEmailService emailService,
         MaatiroDbContext db)
     {
         _userManager = userManager;
         _jwt = jwt;
         _cartService = cartService;
+        _wishlistService = wishlistService;
         _emailService = emailService;
         _db = db;
     }
@@ -59,6 +62,7 @@ public class AuthController : BaseApiController
 
         var sessionId = GetSessionId();
         await _cartService.MergeGuestCartAsync(user.Id, sessionId, ct);
+        await _wishlistService.MergeGuestWishlistAsync(user.Id, sessionId, ct);
 
         var roles = await _userManager.GetRolesAsync(user);
         var (token, expiresAt) = _jwt.GenerateToken(user, roles);
@@ -79,6 +83,7 @@ public class AuthController : BaseApiController
 
         var sessionId = GetSessionId();
         await _cartService.MergeGuestCartAsync(user.Id, sessionId, ct);
+        await _wishlistService.MergeGuestWishlistAsync(user.Id, sessionId, ct);
 
         var roles = await _userManager.GetRolesAsync(user);
         var (token, expiresAt) = _jwt.GenerateToken(user, roles);

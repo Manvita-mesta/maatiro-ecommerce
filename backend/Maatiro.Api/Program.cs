@@ -103,9 +103,12 @@ builder.Services.Configure<JwtSettings>(opts =>
 builder.Services.Configure<RazorpaySettings>(opts =>
 {
     builder.Configuration.GetSection("Razorpay").Bind(opts);
-    opts.KeyId = Environment.GetEnvironmentVariable("RAZORPAY_KEY_ID") ?? opts.KeyId;
-    opts.KeySecret = Environment.GetEnvironmentVariable("RAZORPAY_KEY_SECRET") ?? opts.KeySecret;
-    opts.WebhookSecret = Environment.GetEnvironmentVariable("RAZORPAY_WEBHOOK_SECRET") ?? opts.WebhookSecret;
+    var keyId = Environment.GetEnvironmentVariable("RAZORPAY_KEY_ID");
+    var keySecret = Environment.GetEnvironmentVariable("RAZORPAY_KEY_SECRET");
+    var webhookSecret = Environment.GetEnvironmentVariable("RAZORPAY_WEBHOOK_SECRET");
+    if (!string.IsNullOrWhiteSpace(keyId)) opts.KeyId = keyId;
+    if (!string.IsNullOrWhiteSpace(keySecret)) opts.KeySecret = keySecret;
+    if (!string.IsNullOrWhiteSpace(webhookSecret)) opts.WebhookSecret = webhookSecret;
 });
 
 builder.Services.Configure<WhatsAppSettings>(opts =>
@@ -170,15 +173,26 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-var frontendOrigin = Environment.GetEnvironmentVariable("FRONTEND_URL")
-    ?? builder.Configuration["FrontendUrl"]
-    ?? "http://localhost:3000";
+var rawFrontendOrigin = Environment.GetEnvironmentVariable("FRONTEND_URL");
+if (string.IsNullOrWhiteSpace(rawFrontendOrigin))
+{
+    rawFrontendOrigin = builder.Configuration["FrontendUrl"];
+}
+if (string.IsNullOrWhiteSpace(rawFrontendOrigin))
+{
+    rawFrontendOrigin = "http://localhost:3000";
+}
+
+var allowedCorsOrigins = rawFrontendOrigin
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(o => o.TrimEnd('/'))
+    .ToArray();
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("StorefrontCors", policy =>
     {
-        policy.WithOrigins(frontendOrigin.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        policy.WithOrigins(allowedCorsOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -202,6 +216,7 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IWhatsAppService, WhatsAppService>();
 builder.Services.AddScoped<IRazorpayService, RazorpayService>();
 builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 builder.Services.AddControllers();

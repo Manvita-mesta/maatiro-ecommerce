@@ -146,6 +146,20 @@ export interface Cart {
   hasStockIssues: boolean;
 }
 
+export interface CheckoutPreview {
+  items: CartItem[];
+  totalItems: number;
+  subtotal: number;
+  discountAmount: number;
+  shippingCharge: number;
+  totalAmount: number;
+  couponCode?: string | null;
+  couponMessage?: string | null;
+  estimatedDeliveryDays?: string | null;
+  hasUnpricedItems: boolean;
+  hasStockIssues: boolean;
+}
+
 export interface WishlistItem {
   id: string;
   productId: string;

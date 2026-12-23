@@ -27,12 +27,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#F8F4E9] text-[#344B35]">
+      <body className="min-h-screen flex flex-col bg-[#F8F4E9] text-[#344B35] overflow-x-hidden">
         <StoreProvider>
           <Navbar />
           <SearchModal />
           <ToastContainer />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1 pb-16 sm:pb-0">{children}</main>
           <Footer />
           <FloatingWhatsApp />
         </StoreProvider>

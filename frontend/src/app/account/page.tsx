@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { User, Package, MapPin, Heart, Lock, LogOut, Trash2, Plus } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { apiFetch } from "@/lib/api";
@@ -10,10 +10,12 @@ import { Address, Order } from "@/types";
 
 type TabKey = "dashboard" | "profile" | "orders" | "addresses" | "wishlist" | "password";
 
-export default function AccountPage() {
+function AccountContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, authLoading, logout, wishlist, moveWishlistToCart, showToast } = useStore();
-  const [tab, setTab] = useState<TabKey>("dashboard");
+  const initialTab = (searchParams.get("tab") as TabKey) || "dashboard";
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const [orders, setOrders] = useState<Order[]>([]);
   const [addresses, setAddresses] = useState<Address[]>([]);
 
@@ -211,27 +213,47 @@ export default function AccountPage() {
             <div className="space-y-4">
               <h2 className="font-serif text-2xl font-semibold text-[#344B35]">My Orders</h2>
               {orders.length === 0 ? (
-                <p className="text-sm text-[#66734B]">You have not placed any orders yet.</p>
+                <div className="rounded-2xl bg-[#F8F4E9] p-6 text-center space-y-3">
+                  <p className="text-sm text-[#66734B]">You have not placed any orders yet.</p>
+                  <Link href="/shop" className="inline-block rounded-full bg-[#344B35] text-white px-5 py-2 text-xs font-semibold">
+                    Start Shopping
+                  </Link>
+                </div>
               ) : (
                 <div className="space-y-4">
                   {orders.map((o) => (
-                    <div key={o.id} className="rounded-2xl bg-[#F8F4E9] p-4 border border-[#A8B49A]/30 flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <p className="font-semibold text-[#344B35]">{o.orderNumber}</p>
-                        <p className="text-xs text-[#66734B]">
-                          {new Date(o.createdAt).toLocaleDateString()} · {o.items.length} item(s) · ₹{o.totalAmount.toFixed(2)}
-                        </p>
+                    <div key={o.id} className="rounded-2xl bg-[#F8F4E9] p-4 sm:p-5 border border-[#A8B49A]/30 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-[#344B35]">{o.orderNumber}</p>
+                          <p className="text-xs text-[#66734B]">
+                            Placed on {new Date(o.createdAt).toLocaleString()} · {o.items.length} item(s) · Total: ₹{o.totalAmount.toFixed(2)}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-full bg-white text-xs font-semibold text-[#66734B]">
+                            Payment: {o.paymentStatus}
+                          </span>
+                          <span className="px-3 py-1 rounded-full bg-[#344B35] text-xs font-semibold text-[#F8F4E9]">
+                            {o.orderStatus === "OutForDelivery" ? "Out for Delivery" : o.orderStatus}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="px-3 py-1 rounded-full bg-white text-xs font-semibold text-[#344B35]">
-                          {o.orderStatus}
+                      <div className="text-xs text-[#66734B] flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#A8B49A]/25">
+                        <span className="truncate">
+                          {o.items.map((it) => `${it.productName} × ${it.quantity}`).join(", ")}
                         </span>
-                        <Link
-                          href={`/orders/${o.id}`}
-                          className="text-xs font-semibold text-[#B28A42] hover:underline"
-                        >
-                          View Details
-                        </Link>
+                        <div className="flex items-center gap-3 shrink-0">
+                          {o.trackingNumber && (
+                            <span className="text-[#344B35]">Tracking: {o.trackingNumber}</span>
+                          )}
+                          <Link
+                            href={`/orders/${o.id}`}
+                            className="font-semibold text-[#B28A42] hover:underline"
+                          >
+                            View Order Details →
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -320,5 +342,13 @@ export default function AccountPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<div className="max-w-5xl mx-auto p-12 text-center text-sm text-[#66734B]">Loading your account...</div>}>
+      <AccountContent />
+    </Suspense>
   );
 }

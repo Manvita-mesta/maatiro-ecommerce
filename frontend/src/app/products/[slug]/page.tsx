@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart,
@@ -13,21 +13,27 @@ import {
   ArrowLeft,
   Minus,
   Plus,
+  Zap,
+  Share2,
+  Truck,
 } from "lucide-react";
 import { apiFetch, resolveAssetUrl } from "@/lib/api";
 import { useStore } from "@/context/StoreContext";
 import { buildProductEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
-import { Product, ProductVariant, Review } from "@/types";
+import { PagedResult, Product, ProductVariant, Review } from "@/types";
 import { ProductCard } from "@/components/product/ProductCard";
 
-export default function ProductDetailsPage() {
+function ProductDetailsContent() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
   const router = useRouter();
-  const { addToCart, toggleWishlist, isInWishlist, storeSettings, user, showToast } = useStore();
+  const searchParams = useSearchParams();
+  const requestedVariantId = searchParams.get("variant");
+  const { addToCart, buyNow, toggleWishlist, isInWishlist, storeSettings, shippingSettings, user, showToast } = useStore();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [related, setRelated] = useState<Product[]>([]);
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [selectedImage, setSelectedImage] = useState<string>("");
@@ -52,15 +58,33 @@ export default function ProductDetailsPage() {
       try {
         const [prod, rel] = await Promise.all([
           apiFetch<Product>(`/api/catalog/products/${slug}`),
-          apiFetch<Product[]>(`/api/catalog/products/${slug}/related`),
+          apiFetch<Product[]>(`/api/catalog/products/${slug}/related?count=4`),
         ]);
         if (!active) return;
         setProduct(prod);
         setRelated(rel);
+        const excludeIds = rel.map((r) => r.id).join(",");
+        let sug = await apiFetch<Product[]>(
+          `/api/catalog/products/${slug}/suggestions?count=4${excludeIds ? `&excludeIds=${encodeURIComponent(excludeIds)}` : ""}`
+        ).catch(() => []);
+        if (sug.length === 0) {
+          const fallback = await apiFetch<PagedResult<Product>>("/api/catalog/products?pageSize=12").catch(() => null);
+          if (fallback?.items?.length) {
+            const excludedSet = new Set([prod.id, ...rel.map((r) => r.id)]);
+            const filtered = fallback.items.filter((item) => !excludedSet.has(item.id));
+            sug = (filtered.length > 0 ? filtered : fallback.items.filter((item) => item.id !== prod.id)).slice(0, 4);
+          }
+        }
+        if (active) setSuggestions(sug);
         const activeVars = prod.variants.filter((v) => v.isActive);
-        setSelectedVariant(activeVars.find((v) => v.isDefault) || activeVars[0] || null);
+        const matchedVariant =
+          (requestedVariantId ? activeVars.find((v) => v.id === requestedVariantId) : undefined) ||
+          activeVars.find((v) => v.isDefault) ||
+          activeVars[0] ||
+          null;
+        setSelectedVariant(matchedVariant);
         const prim = prod.images.find((i) => i.isPrimary)?.imageUrl || prod.images[0]?.imageUrl || "";
-        setSelectedImage(prim);
+        setSelectedImage(matchedVariant?.packagingImageUrl || prim);
 
         // Track recently viewed
         try {
@@ -84,7 +108,7 @@ export default function ProductDetailsPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, requestedVariantId]);
 
   if (loading) {
     return (
@@ -115,22 +139,52 @@ export default function ProductDetailsPage() {
   }
 
   const activeVariants = product.variants.filter((v) => v.isActive);
+  const galleryImages = [
+    ...product.images.map((img) => ({ key: img.id, url: img.imageUrl, alt: img.altText || product.name })),
+    ...activeVariants
+      .filter((v) => v.packagingImageUrl && !product.images.some((img) => img.imageUrl === v.packagingImageUrl))
+      .filter((v, idx, arr) => arr.findIndex((other) => other.packagingImageUrl === v.packagingImageUrl) === idx)
+      .map((v) => ({ key: `var-${v.id}`, url: v.packagingImageUrl!, alt: `${product.name} — ${v.variantName}` })),
+  ];
   const wished = isInWishlist(product.id);
   const effectivePrice = selectedVariant?.discountedPrice ?? selectedVariant?.price;
-  const originalPrice = selectedVariant?.discountedPrice && selectedVariant?.price ? selectedVariant.price : null;
+  const originalPrice =
+    selectedVariant?.discountedPrice && selectedVariant?.price && selectedVariant.price > selectedVariant.discountedPrice
+      ? selectedVariant.price
+      : null;
+  const discountPct =
+    originalPrice && effectivePrice && originalPrice > effectivePrice
+      ? Math.round(((originalPrice - effectivePrice) / originalPrice) * 100)
+      : 0;
   const hasPrice = typeof effectivePrice === "number" && effectivePrice > 0;
   const stockQty = selectedVariant?.stockQuantity ?? 0;
   const inStock = stockQty > 0;
 
   const handleAddToCart = async () => {
     if (!selectedVariant) return;
-    await addToCart(selectedVariant.id, quantity);
+    const safeQty = Math.min(Math.max(1, quantity), Math.max(1, stockQty));
+    await addToCart(selectedVariant.id, safeQty);
   };
 
   const handleBuyNow = async () => {
     if (!selectedVariant) return;
-    const ok = await addToCart(selectedVariant.id, quantity);
-    if (ok) router.push("/checkout");
+    const safeQty = Math.min(Math.max(1, quantity), Math.max(1, stockQty));
+    const ok = await buyNow(selectedVariant.id, safeQty);
+    if (ok) router.push("/checkout?mode=buy-now");
+  };
+
+  const handleShare = async () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, text: product.shortDescription || product.name, url: shareUrl });
+      } else if (navigator.clipboard && shareUrl) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Product link copied!", "success");
+      }
+    } catch {
+      // ignore user share cancel
+    }
   };
 
   const handleWhatsAppEnquiry = () => {
@@ -175,24 +229,30 @@ export default function ProductDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
         {/* Image Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="aspect-square rounded-3xl overflow-hidden bg-white border border-[#A8B49A]/30 botanical-shadow">
+          <div className="relative aspect-square rounded-3xl overflow-hidden bg-white border border-[#A8B49A]/30 botanical-shadow">
             <img
               src={resolveAssetUrl(selectedImage || product.images[0]?.imageUrl)}
               alt={product.name}
               className="w-full h-full object-cover"
             />
+            {discountPct > 0 && (
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#344B35] text-[#F8F4E9] text-xs font-semibold shadow-sm">
+                Save {discountPct}%
+              </span>
+            )}
           </div>
-          {product.images.length > 1 && (
+          {galleryImages.length > 1 && (
             <div className="flex flex-wrap gap-3">
-              {product.images.map((img) => (
+              {galleryImages.map((img) => (
                 <button
-                  key={img.id}
-                  onClick={() => setSelectedImage(img.imageUrl)}
+                  key={img.key}
+                  type="button"
+                  onClick={() => setSelectedImage(img.url)}
                   className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
-                    selectedImage === img.imageUrl ? "border-[#344B35]" : "border-transparent opacity-75 hover:opacity-100"
+                    selectedImage === img.url ? "border-[#344B35]" : "border-transparent opacity-75 hover:opacity-100"
                   }`}
                 >
-                  <img src={resolveAssetUrl(img.imageUrl)} alt={img.altText || product.name} className="w-full h-full object-cover" />
+                  <img src={resolveAssetUrl(img.url)} alt={img.alt} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -218,13 +278,18 @@ export default function ProductDetailsPage() {
             )}
           </div>
 
-          {/* Price */}
-          <div className="py-3 border-y border-[#A8B49A]/25 flex flex-wrap items-baseline justify-between gap-4">
+          {/* Price & Stock Status */}
+          <div className="py-3 border-y border-[#A8B49A]/25 flex flex-wrap items-center justify-between gap-4">
             {hasPrice ? (
-              <div className="flex items-baseline gap-3">
+              <div className="flex items-baseline gap-3 flex-wrap">
                 <span className="text-3xl font-semibold text-[#344B35]">₹{effectivePrice!.toFixed(2)}</span>
-                {originalPrice && originalPrice > effectivePrice! && (
+                {originalPrice && (
                   <span className="text-base line-through text-[#A8B49A]">₹{originalPrice.toFixed(2)}</span>
+                )}
+                {discountPct > 0 && (
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F3EBDD] text-[#B28A42]">
+                    {discountPct}% OFF
+                  </span>
                 )}
               </div>
             ) : (
@@ -232,9 +297,16 @@ export default function ProductDetailsPage() {
                 Pricing awaits Admin configuration — enquire via WhatsApp for current rates.
               </div>
             )}
-            {selectedVariant && (
-              <span className="text-xs text-[#66734B]">SKU: {selectedVariant.sku}</span>
-            )}
+            <div className="flex items-center gap-2 text-xs">
+              <span
+                className={`px-2.5 py-1 rounded-full font-semibold ${
+                  inStock ? "bg-[#F3EBDD] text-[#344B35]" : "bg-red-50 text-red-700"
+                }`}
+              >
+                {inStock ? (stockQty <= 5 ? `Only ${stockQty} left` : `In Stock (${stockQty})`) : "Out of Stock"}
+              </span>
+              {selectedVariant && <span className="text-[#66734B]">SKU: {selectedVariant.sku}</span>}
+            </div>
           </div>
 
           {/* Description */}
@@ -350,47 +422,72 @@ export default function ProductDetailsPage() {
                 disabled={!selectedVariant || !inStock || !hasPrice}
                 className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 rounded-full bg-[#B28A42] hover:bg-[#79583D] text-white px-6 py-3.5 text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
               >
+                <Zap className="w-4 h-4" />
                 Buy Now
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
+                type="button"
                 onClick={() => toggleWishlist(product.id, selectedVariant?.id)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-5 py-3 text-sm font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
               >
                 <Heart className={`w-4 h-4 ${wished ? "fill-[#B28A42] text-[#B28A42]" : ""}`} />
-                {wished ? "Saved in Wishlist" : "Add to Wishlist"}
+                {wished ? "Wishlisted" : "Wishlist"}
               </button>
 
               <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
+              >
+                <Share2 className="w-4 h-4 text-[#B28A42]" />
+                Share
+              </button>
+
+              <button
+                type="button"
                 onClick={handleWhatsAppEnquiry}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-5 py-3 text-sm font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-[#B28A42]" />
-                Ask on WhatsApp
+                WhatsApp
               </button>
             </div>
+
+            {shippingSettings.estimatedDeliveryDays && (
+              <p className="text-xs text-[#66734B] flex items-center gap-2 pt-1">
+                <Truck className="w-4 h-4 text-[#B28A42]" />
+                Estimated Delivery: <span className="font-semibold text-[#344B35]">{shippingSettings.estimatedDeliveryDays}</span>
+              </p>
+            )}
           </div>
 
-          {/* Ingredients / Usage / Additional Info */}
-          <div className="space-y-4 pt-4 border-t border-[#A8B49A]/25 text-sm">
-            {product.ingredients && (
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-[#344B35]">Ingredients</h3>
-                <p className="text-[#66734B] mt-1">{product.ingredients}</p>
+          {/* Benefits, Usage, Ingredients & Specifications */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#A8B49A]/25 text-sm">
+            {(product.shortDescription || product.usageInstructions) && (
+              <div className="rounded-2xl bg-white p-4 border border-[#A8B49A]/25 space-y-2">
+                <h3 className="font-serif text-lg font-semibold text-[#344B35]">Benefits &amp; Usage</h3>
+                {product.shortDescription && (
+                  <p className="text-xs sm:text-sm text-[#66734B] leading-relaxed">{product.shortDescription}</p>
+                )}
+                {product.usageInstructions && (
+                  <p className="text-xs sm:text-sm text-[#66734B] leading-relaxed">{product.usageInstructions}</p>
+                )}
               </div>
             )}
-            {product.usageInstructions && (
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-[#344B35]">Usage Instructions</h3>
-                <p className="text-[#66734B] mt-1">{product.usageInstructions}</p>
-              </div>
-            )}
-            {product.additionalInfo && (
-              <div>
-                <h3 className="font-serif text-lg font-semibold text-[#344B35]">Additional Information</h3>
-                <p className="text-[#66734B] mt-1">{product.additionalInfo}</p>
+            {(product.ingredients || product.additionalInfo) && (
+              <div className="rounded-2xl bg-white p-4 border border-[#A8B49A]/25 space-y-2">
+                <h3 className="font-serif text-lg font-semibold text-[#344B35]">Specifications &amp; Ingredients</h3>
+                {product.ingredients && (
+                  <p className="text-xs sm:text-sm text-[#66734B] leading-relaxed">
+                    <strong className="text-[#344B35]">Ingredients:</strong> {product.ingredients}
+                  </p>
+                )}
+                {product.additionalInfo && (
+                  <p className="text-xs sm:text-sm text-[#66734B] leading-relaxed">{product.additionalInfo}</p>
+                )}
               </div>
             )}
           </div>
@@ -473,13 +570,33 @@ export default function ProductDetailsPage() {
         </div>
       </section>
 
-      {/* Related Products */}
+      {/* YOU MAY ALSO LIKE */}
+      {suggestions.length > 0 && (
+        <section className="mt-16 pt-12 border-t border-[#A8B49A]/30">
+          <div className="mb-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">Curated For You</p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#344B35] mt-1">
+              YOU MAY ALSO LIKE
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+            {suggestions.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* RELATED PRODUCTS */}
       {related.length > 0 && (
         <section className="mt-16 pt-12 border-t border-[#A8B49A]/30">
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#344B35] mb-6">
-            You May Also Like
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mb-6">
+            <p className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">From Similar Botanicals</p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#344B35] mt-1">
+              RELATED PRODUCTS
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -487,5 +604,25 @@ export default function ProductDetailsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+export default function ProductDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <div className="aspect-square rounded-3xl bg-white/70 animate-pulse" />
+            <div className="space-y-4">
+              <div className="h-8 w-2/3 bg-white/70 rounded animate-pulse" />
+              <div className="h-24 w-full bg-white/70 rounded animate-pulse" />
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <ProductDetailsContent />
+    </Suspense>
   );
 }

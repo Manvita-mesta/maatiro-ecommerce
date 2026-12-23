@@ -12,6 +12,8 @@ import {
   X,
   ChevronDown,
   ShieldCheck,
+  Home,
+  Store,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { BrandLogo } from "@/components/common/BrandLogo";
@@ -223,6 +225,40 @@ export function Navbar() {
           </div>
         )}
       </nav>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#F8F4E9]/95 backdrop-blur-md border-t border-[#A8B49A]/35 px-2 py-1.5 grid grid-cols-5 text-[10px] font-medium text-[#344B35]">
+        <Link href="/" className={`flex flex-col items-center justify-center py-1 ${pathname === "/" ? "text-[#B28A42]" : ""}`}>
+          <Home className="w-4 h-4 mb-0.5" />
+          Home
+        </Link>
+        <Link href="/shop" className={`flex flex-col items-center justify-center py-1 ${pathname === "/shop" ? "text-[#B28A42]" : ""}`}>
+          <Store className="w-4 h-4 mb-0.5" />
+          Shop
+        </Link>
+        <Link href="/wishlist" className={`relative flex flex-col items-center justify-center py-1 ${pathname === "/wishlist" ? "text-[#B28A42]" : ""}`}>
+          <Heart className="w-4 h-4 mb-0.5" />
+          Wishlist
+          {wishlist.length > 0 && (
+            <span className="absolute top-0.5 right-3 min-w-[14px] h-[14px] px-1 rounded-full bg-[#B28A42] text-white text-[9px] font-semibold flex items-center justify-center">
+              {wishlist.length}
+            </span>
+          )}
+        </Link>
+        <Link href="/cart" className={`relative flex flex-col items-center justify-center py-1 ${pathname === "/cart" ? "text-[#B28A42]" : ""}`}>
+          <ShoppingBag className="w-4 h-4 mb-0.5" />
+          Cart
+          {cart.totalItems > 0 && (
+            <span className="absolute top-0.5 right-3 min-w-[14px] h-[14px] px-1 rounded-full bg-[#344B35] text-[#F8F4E9] text-[9px] font-semibold flex items-center justify-center">
+              {cart.totalItems}
+            </span>
+          )}
+        </Link>
+        <Link href={user ? "/account" : "/login"} className={`flex flex-col items-center justify-center py-1 ${pathname === "/account" || pathname === "/login" ? "text-[#B28A42]" : ""}`}>
+          <User className="w-4 h-4 mb-0.5" />
+          Account
+        </Link>
+      </div>
     </header>
   );
 }

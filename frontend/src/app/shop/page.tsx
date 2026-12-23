@@ -134,57 +134,59 @@ function ShopContent() {
           </select>
 
           <button
+            type="button"
             onClick={() => setFiltersOpen((p) => !p)}
-            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-white border border-[#A8B49A]/40 px-4 py-2.5 text-sm font-medium text-[#344B35]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#A8B49A]/40 px-4 py-2.5 text-sm font-medium text-[#344B35] hover:bg-[#F3EBDD] transition-colors"
           >
-            <SlidersHorizontal className="w-4 h-4" /> Filters
+            <SlidersHorizontal className="w-4 h-4" /> Filters {filtersOpen ? "▲" : "▼"}
           </button>
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar Filters */}
-        <aside className={`lg:col-span-3 space-y-6 ${filtersOpen ? "block" : "hidden lg:block"}`}>
-          <div className="bg-white rounded-2xl p-5 border border-[#A8B49A]/25 space-y-6 botanical-shadow">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg font-semibold text-[#344B35]">Refine Collection</h2>
-              <button onClick={clearFilters} className="text-xs text-[#79583D] hover:underline inline-flex items-center gap-1">
-                <X className="w-3.5 h-3.5" /> Reset
-              </button>
-            </div>
+      {/* Quick Category Pills */}
+      {categories.length > 0 && (
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => { setCategory(""); setPage(1); }}
+            className={`shrink-0 text-xs px-4 py-2 rounded-full border transition-colors font-medium ${
+              category === "" ? "bg-[#344B35] text-white border-[#344B35]" : "bg-white border-[#A8B49A]/40 text-[#344B35] hover:bg-[#F3EBDD]"
+            }`}
+          >
+            All Products
+          </button>
+          {categories.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              onClick={() => { setCategory(c.slug); setPage(1); }}
+              className={`shrink-0 text-xs px-4 py-2 rounded-full border transition-colors font-medium ${
+                category === c.slug ? "bg-[#344B35] text-white border-[#344B35]" : "bg-white border-[#A8B49A]/40 text-[#344B35] hover:bg-[#F3EBDD]"
+              }`}
+            >
+              {c.name} ({c.productCount})
+            </button>
+          ))}
+        </div>
+      )}
 
-            {/* Category Filter */}
-            <div>
-              <h3 className="text-xs uppercase tracking-wider font-semibold text-[#66734B] mb-2.5">Category</h3>
-              <div className="space-y-1.5">
-                <button
-                  onClick={() => { setCategory(""); setPage(1); }}
-                  className={`w-full text-left text-sm px-3 py-2 rounded-xl transition-colors ${
-                    category === "" ? "bg-[#344B35] text-white" : "hover:bg-[#F8F4E9] text-[#344B35]"
-                  }`}
-                >
-                  All Products
-                </button>
-                {categories.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => { setCategory(c.slug); setPage(1); }}
-                    className={`w-full text-left text-sm px-3 py-2 rounded-xl transition-colors flex items-center justify-between ${
-                      category === c.slug ? "bg-[#344B35] text-white" : "hover:bg-[#F8F4E9] text-[#344B35]"
-                    }`}
-                  >
-                    <span>{c.name}</span>
-                    <span className="text-xs opacity-75">{c.productCount}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+      {/* Collapsible Filter Panel */}
+      {filtersOpen && (
+        <div className="mt-5 bg-white rounded-2xl p-5 border border-[#A8B49A]/25 botanical-shadow space-y-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-lg font-semibold text-[#344B35]">Refine Collection</h2>
+            <button type="button" onClick={clearFilters} className="text-xs text-[#79583D] hover:underline inline-flex items-center gap-1">
+              <X className="w-3.5 h-3.5" /> Reset All
+            </button>
+          </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Packaging Type Filter */}
             <div>
               <h3 className="text-xs uppercase tracking-wider font-semibold text-[#66734B] mb-2.5">Packaging</h3>
               <div className="flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={() => { setPackaging(""); setPage(1); }}
                   className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
                     packaging === "" ? "bg-[#344B35] text-white border-[#344B35]" : "border-[#A8B49A]/50 text-[#344B35]"
@@ -194,6 +196,7 @@ function ShopContent() {
                 </button>
                 {packagingTypes.map((pt) => (
                   <button
+                    type="button"
                     key={pt.id}
                     onClick={() => { setPackaging(pt.name); setPage(1); }}
                     className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
@@ -212,6 +215,7 @@ function ShopContent() {
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"
+                  min={0}
                   placeholder="Min"
                   value={minPrice}
                   onChange={(e) => { setMinPrice(e.target.value); setPage(1); }}
@@ -219,6 +223,7 @@ function ShopContent() {
                 />
                 <input
                   type="number"
+                  min={0}
                   placeholder="Max"
                   value={maxPrice}
                   onChange={(e) => { setMaxPrice(e.target.value); setPage(1); }}
@@ -228,7 +233,7 @@ function ShopContent() {
             </div>
 
             {/* Availability & Featured */}
-            <div className="space-y-2.5 pt-2 border-t border-[#A8B49A]/25">
+            <div className="space-y-2.5 flex flex-col justify-center">
               <label className="flex items-center gap-2.5 text-sm text-[#344B35] cursor-pointer">
                 <input
                   type="checkbox"
@@ -249,14 +254,16 @@ function ShopContent() {
               </label>
             </div>
           </div>
-        </aside>
+        </div>
+      )}
 
-        {/* Product Grid */}
-        <div className="lg:col-span-9">
+      {/* Full-Width Product Grid (2 cols mobile, 3 tablet, 4 desktop/laptop) */}
+      <div className="mt-7">
+        <div>
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-88 rounded-2xl bg-white/70 animate-pulse border border-[#A8B49A]/20" />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="h-72 sm:h-88 rounded-2xl bg-white/70 animate-pulse border border-[#A8B49A]/20" />
               ))}
             </div>
           ) : result && result.items.length > 0 ? (
@@ -264,7 +271,7 @@ function ShopContent() {
               <p className="text-xs text-[#66734B] mb-4">
                 Showing {result.items.length} of {result.totalCount} products
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
                 {result.items.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -312,7 +319,7 @@ function ShopContent() {
       {recentlyViewed.length > 0 && (
         <section className="mt-16 pt-12 border-t border-[#A8B49A]/30">
           <h2 className="font-serif text-2xl font-semibold text-[#344B35] mb-6">Recently Viewed</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {recentlyViewed.slice(0, 4).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

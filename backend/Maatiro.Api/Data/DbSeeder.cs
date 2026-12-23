@@ -25,8 +25,10 @@ public static class DbSeeder
         }
 
         // 2. Seed Admin User if configured via env / appsettings
-        var adminEmail = config["SeedAdmin:Email"] ?? Environment.GetEnvironmentVariable("ADMIN_EMAIL");
-        var adminPassword = config["SeedAdmin:Password"] ?? Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
+        var cfgEmail = config["SeedAdmin:Email"];
+        var cfgPassword = config["SeedAdmin:Password"];
+        var adminEmail = !string.IsNullOrWhiteSpace(cfgEmail) ? cfgEmail : Environment.GetEnvironmentVariable("ADMIN_EMAIL");
+        var adminPassword = !string.IsNullOrWhiteSpace(cfgPassword) ? cfgPassword : Environment.GetEnvironmentVariable("ADMIN_PASSWORD");
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
             var existingAdmin = await userManager.FindByEmailAsync(adminEmail);

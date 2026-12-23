@@ -20,32 +20,47 @@ public class RazorpayService : IRazorpayService
 {
     private readonly RazorpaySettings _settings;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IHostEnvironment _env;
     private readonly ILogger<RazorpayService> _logger;
 
     public RazorpayService(
         IOptions<RazorpaySettings> settings,
         IHttpClientFactory httpClientFactory,
+        IHostEnvironment env,
         ILogger<RazorpayService> logger)
     {
         _settings = settings.Value;
         _httpClientFactory = httpClientFactory;
+        _env = env;
         _logger = logger;
     }
 
+    private bool IsLiveKeyBlockedInDevelopment =>
+        _env.IsDevelopment() &&
+        !string.IsNullOrWhiteSpace(_settings.KeyId) &&
+        _settings.KeyId.Trim().StartsWith("rzp_live_", StringComparison.OrdinalIgnoreCase);
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(_settings.KeyId) &&
-        !string.IsNullOrWhiteSpace(_settings.KeySecret);
+        !string.IsNullOrWhiteSpace(_settings.KeySecret) &&
+        !IsLiveKeyBlockedInDevelopment;
 
-    public string KeyId => _settings.KeyId;
+    public string KeyId => IsConfigured ? _settings.KeyId : string.Empty;
 
     public async Task<(bool Success, string? RazorpayOrderId, string? Error)> CreateOrderAsync(
         decimal amountInInr,
         string receiptNumber,
         CancellationToken ct = default)
     {
+        if (IsLiveKeyBlockedInDevelopment)
+        {
+            _logger.LogWarning("Blocked Razorpay Live Mode key (rzp_live_*) in Development environment.");
+            return (false, null, "Live Mode Razorpay credentials (rzp_live_*) are blocked in Development mode. Use Test Mode (rzp_test_*) credentials.");
+        }
+
         if (!IsConfigured)
         {
-            return (false, null, "Razorpay credentials (RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET) are not configured on the server.");
+            return (false, null, "Razorpay credentials (Razorpay__KeyId and Razorpay__KeySecret) are not configured on the server.");
         }
 
         var amountInPaise = (long)Math.Round(amountInInr * 100m, MidpointRounding.AwayFromZero);

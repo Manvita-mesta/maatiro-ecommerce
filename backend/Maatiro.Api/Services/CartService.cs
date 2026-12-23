@@ -32,11 +32,17 @@ public class CartService : ICartService
 
     public async Task<CartDto> AddItemAsync(Guid? userId, string? sessionId, AddToCartRequest req, CancellationToken ct = default)
     {
+        if (req.Quantity < 1 || req.Quantity > 99)
+            throw new InvalidOperationException("Quantity must be between 1 and 99.");
+
         var variant = await _db.ProductVariants
             .Include(v => v.Inventory)
             .Include(v => v.Product)
             .FirstOrDefaultAsync(v => v.Id == req.ProductVariantId && v.IsActive && v.Product.IsActive, ct)
             ?? throw new KeyNotFoundException("Selected product variant was not found.");
+
+        if (!variant.Price.HasValue || variant.Price.Value <= 0)
+            throw new InvalidOperationException("This product variant does not have a configured price yet.");
 
         var available = variant.Inventory?.StockQuantity ?? 0;
         if (available <= 0)
@@ -73,6 +79,9 @@ public class CartService : ICartService
 
     public async Task<CartDto> UpdateItemAsync(Guid? userId, string? sessionId, Guid itemId, UpdateCartItemRequest req, CancellationToken ct = default)
     {
+        if (req.Quantity < 1 || req.Quantity > 99)
+            throw new InvalidOperationException("Quantity must be between 1 and 99.");
+
         var cart = await FindOrCreateCartAsync(userId, sessionId, createIfMissing: false, ct)
             ?? throw new KeyNotFoundException("Cart not found.");
 
@@ -84,6 +93,9 @@ public class CartService : ICartService
             .Include(v => v.Inventory)
             .FirstOrDefaultAsync(v => v.Id == targetVariantId && v.IsActive, ct)
             ?? throw new KeyNotFoundException("Product variant not found.");
+
+        if (!variant.Price.HasValue || variant.Price.Value <= 0)
+            throw new InvalidOperationException("This product variant does not have a configured price yet.");
 
         var available = variant.Inventory?.StockQuantity ?? 0;
         if (req.Quantity > available)

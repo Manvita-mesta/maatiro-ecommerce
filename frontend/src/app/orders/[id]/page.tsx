@@ -76,19 +76,19 @@ function OrderDetailsContent() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-6">
+      <div className="bg-white rounded-3xl p-4 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-6">
         {/* Confirmation Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#A8B49A]/25 pb-5">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 min-w-0">
             {isPaid ? (
-              <CheckCircle2 className="w-9 h-9 text-[#344B35] shrink-0" />
+              <CheckCircle2 className="w-8 h-8 sm:w-9 sm:h-9 text-[#344B35] shrink-0" />
             ) : isFailedOrCancelled ? (
-              <XCircle className="w-9 h-9 text-red-600 shrink-0" />
+              <XCircle className="w-8 h-8 sm:w-9 sm:h-9 text-red-600 shrink-0" />
             ) : (
-              <Clock className="w-9 h-9 text-[#B28A42] shrink-0" />
+              <Clock className="w-8 h-8 sm:w-9 sm:h-9 text-[#B28A42] shrink-0" />
             )}
-            <div>
+            <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">
                 {isPaid
                   ? "Order Confirmed"
@@ -96,7 +96,7 @@ function OrderDetailsContent() {
                   ? formatOrderStatus(order.orderStatus)
                   : "Order Recorded — Payment Pending"}
               </p>
-              <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#344B35] mt-0.5">
+              <h1 className="font-serif text-xl sm:text-3xl font-semibold text-[#344B35] mt-0.5 break-all">
                 {order.orderNumber}
               </h1>
               <p className="text-xs text-[#66734B] mt-1">

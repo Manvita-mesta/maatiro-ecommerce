@@ -29,8 +29,8 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
-      <div className="bg-white rounded-3xl p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
+    <div className="max-w-md mx-auto px-4 py-10 sm:py-16">
+      <div className="bg-white rounded-3xl p-5 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
         <h1 className="font-serif text-3xl font-semibold text-[#344B35] text-center">Forgot Password</h1>
         {sent ? (
           <p className="text-sm text-[#66734B] text-center">

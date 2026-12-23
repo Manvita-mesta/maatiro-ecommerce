@@ -40,8 +40,8 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-14 sm:py-20">
-      <div className="bg-white rounded-3xl p-8 border border-[#A8B49A]/35 botanical-shadow space-y-6">
+    <div className="max-w-md mx-auto px-4 py-10 sm:py-20">
+      <div className="bg-white rounded-3xl p-5 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-6">
         <div className="text-center">
           <p className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">Join MAATIRO</p>
           <h1 className="font-serif text-3xl font-semibold text-[#344B35] mt-1">Create Your Account</h1>

@@ -155,8 +155,8 @@ export function AdminProductEditor({ product, categories, packagingTypes, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-      <div className="bg-[#F8F4E9] rounded-3xl max-w-4xl w-full p-6 sm:p-8 my-8 border border-[#A8B49A]/40 shadow-2xl space-y-6">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-[#F8F4E9] rounded-3xl max-w-4xl w-full p-4 sm:p-8 my-4 sm:my-8 border border-[#A8B49A]/40 shadow-2xl space-y-6">
         <div className="flex items-center justify-between border-b border-[#A8B49A]/30 pb-4">
           <h2 className="font-serif text-2xl font-semibold text-[#344B35]">
             {product ? `Edit: ${product.name}` : "Add New Product"}
@@ -244,7 +244,7 @@ export function AdminProductEditor({ product, categories, packagingTypes, onClos
                   value={img.imageUrl}
                   onChange={(e) => setImages((prev) => prev.map((x, i) => (i === idx ? { ...x, imageUrl: e.target.value } : x)))}
                   placeholder="/images/products/..."
-                  className="flex-1 min-w-[200px] rounded-xl border border-[#A8B49A]/40 bg-white px-3 py-2 text-xs"
+                  className="w-full sm:flex-1 sm:min-w-[200px] rounded-xl border border-[#A8B49A]/40 bg-white px-3 py-2 text-xs"
                 />
                 <label className="inline-flex items-center gap-1 text-xs cursor-pointer bg-white px-3 py-2 rounded-xl border border-[#A8B49A]/40">
                   <Upload className="w-3.5 h-3.5" /> Upload

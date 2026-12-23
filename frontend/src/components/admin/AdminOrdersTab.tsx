@@ -70,12 +70,12 @@ export function AdminOrdersTab({ orders, onReload }: { orders: Order[]; onReload
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row gap-3">
         <input
           placeholder="Search order #, customer, email, phone..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="rounded-xl border border-[#A8B49A]/50 bg-[#F8F4E9] px-4 py-2 text-sm flex-1 min-w-[220px]"
+          className="rounded-xl border border-[#A8B49A]/50 bg-[#F8F4E9] px-4 py-2 text-sm w-full sm:flex-1 sm:min-w-[220px]"
         />
         <select
           value={statusFilter}
@@ -150,8 +150,8 @@ export function AdminOrdersTab({ orders, onReload }: { orders: Order[]; onReload
       </div>
 
       {editingOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4 border-b border-[#A8B49A]/25 pb-3">
               <div>
                 <h3 className="font-serif text-2xl font-semibold text-[#344B35]">

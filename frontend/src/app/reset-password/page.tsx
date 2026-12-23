@@ -38,8 +38,8 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-16">
-      <div className="bg-white rounded-3xl p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
+    <div className="max-w-md mx-auto px-4 py-10 sm:py-16">
+      <div className="bg-white rounded-3xl p-5 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
         <h1 className="font-serif text-3xl font-semibold text-[#344B35] text-center">Reset Password</h1>
         <form onSubmit={handleSubmit} className="space-y-4">
           <input

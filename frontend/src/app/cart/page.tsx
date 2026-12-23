@@ -62,8 +62,8 @@ export default function CartPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#344B35]">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+        <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-[#344B35]">
           Shopping Cart ({cart.totalItems} {cart.totalItems === 1 ? "item" : "items"})
         </h1>
         <Link href="/shop" className="text-sm font-semibold text-[#66734B] hover:text-[#344B35]">
@@ -72,7 +72,7 @@ export default function CartPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-8 space-y-4">
+        <div className="lg:col-span-8 min-w-0 space-y-4">
           {cart.items.map((item) => {
             const busy = busyItemId === item.id;
             const hasDiscount =
@@ -128,8 +128,8 @@ export default function CartPage() {
                     </button>
                   </div>
 
-                  <div className="text-right min-w-[85px]">
-                    <p className="text-base font-semibold text-[#344B35]">₹{item.lineTotal.toFixed(2)}</p>
+                  <div className="text-right min-w-[72px] sm:min-w-[85px]">
+                    <p className="text-sm sm:text-base font-semibold text-[#344B35]">₹{item.lineTotal.toFixed(2)}</p>
                   </div>
 
                   <button
@@ -148,8 +148,8 @@ export default function CartPage() {
         </div>
 
         {/* Summary */}
-        <div className="lg:col-span-4">
-          <div className="bg-white rounded-2xl p-6 border border-[#A8B49A]/30 space-y-4 botanical-shadow sticky top-28">
+        <div className="lg:col-span-4 min-w-0">
+          <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#A8B49A]/30 space-y-4 botanical-shadow sticky top-28">
             <h2 className="font-serif text-2xl font-semibold text-[#344B35]">Order Summary</h2>
 
             {shippingSettings.isFreeShippingEnabled && freeThreshold > 0 && (

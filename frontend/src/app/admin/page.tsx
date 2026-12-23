@@ -236,7 +236,7 @@ export default function AdminPage() {
         ))}
       </div>
 
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A8B49A]/30 botanical-shadow">
+      <div className="bg-white rounded-3xl p-4 sm:p-8 border border-[#A8B49A]/30 botanical-shadow min-w-0">
         {tab === "overview" && stats && (
           <div className="space-y-8">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -284,11 +284,13 @@ export default function AdminPage() {
                 <tbody>
                   {products.map((p) => (
                     <tr key={p.id} className="border-b border-[#A8B49A]/15">
-                      <td className="py-3 pr-4 flex items-center gap-3">
-                        <img src={resolveAssetUrl(p.images[0]?.imageUrl)} alt={p.name} className="w-12 h-12 rounded-xl object-cover bg-[#F3EBDD]" />
-                        <div>
-                          <p className="font-semibold text-[#344B35]">{p.name}</p>
-                          <p className="text-xs text-[#66734B]">{p.isFeatured ? "Featured" : "Standard"}</p>
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-3 min-w-[180px]">
+                          <img src={resolveAssetUrl(p.images[0]?.imageUrl)} alt={p.name} className="w-12 h-12 rounded-xl object-cover bg-[#F3EBDD] shrink-0" />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#344B35]">{p.name}</p>
+                            <p className="text-xs text-[#66734B]">{p.isFeatured ? "Featured" : "Standard"}</p>
+                          </div>
                         </div>
                       </td>
                       <td className="py-3 pr-4 text-xs text-[#66734B]">{p.categoryName}</td>

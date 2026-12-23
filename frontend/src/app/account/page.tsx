@@ -124,9 +124,35 @@ function AccountContent() {
         My Account
       </h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar */}
-        <aside className="lg:col-span-3">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Mobile & Tablet Horizontal Nav */}
+        <div className="lg:hidden flex overflow-x-auto gap-2 pb-1">
+          {navItems.map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setTab(item.key)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                tab === item.key ? "bg-[#344B35] text-white" : "bg-white text-[#344B35] border border-[#A8B49A]/35"
+              }`}
+            >
+              <item.icon className="w-3.5 h-3.5" />
+              {item.label}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              logout();
+              router.push("/");
+            }}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 bg-white text-[#79583D] border border-[#A8B49A]/35"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Logout
+          </button>
+        </div>
+
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3">
           <div className="bg-white rounded-2xl p-4 border border-[#A8B49A]/30 space-y-1.5 botanical-shadow">
             {navItems.map((item) => (
               <button
@@ -154,7 +180,7 @@ function AccountContent() {
         </aside>
 
         {/* Main Panel */}
-        <div className="lg:col-span-9 bg-white rounded-2xl p-6 sm:p-8 border border-[#A8B49A]/30 botanical-shadow">
+        <div className="lg:col-span-9 min-w-0 bg-white rounded-2xl p-4 sm:p-8 border border-[#A8B49A]/30 botanical-shadow">
           {tab === "dashboard" && (
             <div className="space-y-6">
               <div>

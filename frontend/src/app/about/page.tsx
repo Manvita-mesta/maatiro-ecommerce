@@ -11,12 +11,12 @@ export default function AboutPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
       {/* Intro */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div className="lg:col-span-6 space-y-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="lg:col-span-6 min-w-0 space-y-5">
           <p className="text-xs uppercase tracking-[0.22em] text-[#B28A42] font-semibold">
             {storeSettings.brandName} · {storeSettings.tagline}
           </p>
-          <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#344B35] leading-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl font-semibold text-[#344B35] leading-tight">
             {storeSettings.brandStoryHeading || "Rooted in Nature, Made with Care."}
           </h1>
           <p className="text-base text-[#66734B] leading-relaxed">
@@ -34,16 +34,16 @@ export default function AboutPage() {
           </Link>
         </div>
 
-        <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+        <div className="lg:col-span-6 min-w-0 grid grid-cols-2 gap-3 sm:gap-4">
           <img
             src="/images/brand/brand-book.jpg"
             alt="MAATIRO Brand Book — Rooted in Nature"
-            className="rounded-3xl shadow-lg w-full h-72 object-cover"
+            className="rounded-2xl sm:rounded-3xl shadow-lg w-full h-52 sm:h-72 object-cover"
           />
           <img
             src="/images/brand/artisan-honey.jpg"
             alt="Traditional Wild Honey Harvest"
-            className="rounded-3xl shadow-lg w-full h-72 object-cover mt-6"
+            className="rounded-2xl sm:rounded-3xl shadow-lg w-full h-52 sm:h-72 object-cover mt-4 sm:mt-6"
           />
         </div>
       </section>

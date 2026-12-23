@@ -226,10 +226,10 @@ function ProductDetailsContent() {
         <ArrowLeft className="w-4 h-4" /> Back to Collection
       </Link>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
         {/* Image Gallery */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-square rounded-3xl overflow-hidden bg-white border border-[#A8B49A]/30 botanical-shadow">
+        <div className="lg:col-span-6 min-w-0 space-y-4">
+          <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-[#A8B49A]/30 botanical-shadow">
             <img
               src={resolveAssetUrl(selectedImage || product.images[0]?.imageUrl)}
               alt={product.name}
@@ -242,13 +242,13 @@ function ProductDetailsContent() {
             )}
           </div>
           {galleryImages.length > 1 && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2.5 sm:gap-3">
               {galleryImages.map((img) => (
                 <button
                   key={img.key}
                   type="button"
                   onClick={() => setSelectedImage(img.url)}
-                  className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all ${
+                  className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 transition-all ${
                     selectedImage === img.url ? "border-[#344B35]" : "border-transparent opacity-75 hover:opacity-100"
                   }`}
                 >
@@ -260,7 +260,7 @@ function ProductDetailsContent() {
         </div>
 
         {/* Product Info */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 min-w-0 space-y-6">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">
               {product.categoryName}
@@ -389,8 +389,8 @@ function ProductDetailsContent() {
 
           {/* Quantity & Action Buttons */}
           <div className="space-y-3 pt-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center rounded-full border border-[#A8B49A]/50 bg-white px-2 py-1">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="inline-flex items-center self-start rounded-full border border-[#A8B49A]/50 bg-white px-2 py-1">
                 <button
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   className="p-2 text-[#344B35] hover:text-[#B28A42]"
@@ -408,51 +408,53 @@ function ProductDetailsContent() {
                 </button>
               </div>
 
-              <button
-                onClick={handleAddToCart}
-                disabled={!selectedVariant || !inStock || !hasPrice}
-                className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-full bg-[#344B35] hover:bg-[#66734B] text-[#F8F4E9] px-6 py-3.5 text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                Add to Cart
-              </button>
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-1 sm:gap-3">
+                <button
+                  onClick={handleAddToCart}
+                  disabled={!selectedVariant || !inStock || !hasPrice}
+                  className="sm:flex-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-[#344B35] hover:bg-[#66734B] text-[#F8F4E9] px-4 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <span>Add to Cart</span>
+                </button>
 
-              <button
-                onClick={handleBuyNow}
-                disabled={!selectedVariant || !inStock || !hasPrice}
-                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 rounded-full bg-[#B28A42] hover:bg-[#79583D] text-white px-6 py-3.5 text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
-              >
-                <Zap className="w-4 h-4" />
-                Buy Now
-              </button>
+                <button
+                  onClick={handleBuyNow}
+                  disabled={!selectedVariant || !inStock || !hasPrice}
+                  className="sm:flex-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-[#B28A42] hover:bg-[#79583D] text-white px-4 sm:px-6 py-3 sm:py-3.5 text-xs sm:text-sm font-semibold disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Zap className="w-4 h-4 shrink-0" />
+                  <span>Buy Now</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => toggleWishlist(product.id, selectedVariant?.id)}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
               >
-                <Heart className={`w-4 h-4 ${wished ? "fill-[#B28A42] text-[#B28A42]" : ""}`} />
-                {wished ? "Wishlisted" : "Wishlist"}
+                <Heart className={`w-4 h-4 shrink-0 ${wished ? "fill-[#B28A42] text-[#B28A42]" : ""}`} />
+                <span className="truncate">{wished ? "Wishlisted" : "Wishlist"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
               >
-                <Share2 className="w-4 h-4 text-[#B28A42]" />
-                Share
+                <Share2 className="w-4 h-4 text-[#B28A42] shrink-0" />
+                <span>Share</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleWhatsAppEnquiry}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-4 py-2.5 text-sm font-medium transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#344B35]/30 bg-white hover:bg-[#F3EBDD] text-[#344B35] px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#B28A42]" />
-                WhatsApp
+                <MessageCircle className="w-4 h-4 text-[#B28A42] shrink-0" />
+                <span>WhatsApp</span>
               </button>
             </div>
 

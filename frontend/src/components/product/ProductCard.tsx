@@ -118,13 +118,13 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
 
       {/* Content */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+      <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3 min-w-0">
         <div className="min-w-0">
           <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-[#66734B] font-medium truncate">
             {product.categoryName}
           </p>
           <Link href={productHref} onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-serif text-base sm:text-lg font-semibold text-[#344B35] group-hover:text-[#B28A42] transition-colors line-clamp-1 mt-0.5">
+            <h3 className="font-serif text-sm sm:text-lg font-semibold text-[#344B35] group-hover:text-[#B28A42] transition-colors line-clamp-1 mt-0.5">
               {product.name}
             </h3>
           </Link>
@@ -171,7 +171,7 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-2 sm:space-y-2.5 pt-1 min-w-0">
           {/* Price & Stock Row */}
           <div className="flex flex-wrap items-baseline justify-between gap-1">
             {hasPrice ? (

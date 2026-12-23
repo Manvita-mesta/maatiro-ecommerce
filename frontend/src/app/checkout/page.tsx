@@ -439,11 +439,11 @@ function CheckoutContent() {
         </div>
       )}
 
-      <form onSubmit={handleCheckout} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <form onSubmit={handleCheckout} className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
         {/* Left: Customer & Delivery Form */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
           {savedAddresses.length > 0 && (
-            <div className="bg-white rounded-2xl p-6 border border-[#A8B49A]/30 space-y-3 botanical-shadow">
+            <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#A8B49A]/30 space-y-3 botanical-shadow">
               <h2 className="font-serif text-xl font-semibold text-[#344B35] flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-[#B28A42]" /> Select a Saved Address
               </h2>
@@ -475,8 +475,8 @@ function CheckoutContent() {
             </div>
           )}
 
-          <div className="bg-white rounded-2xl p-6 border border-[#A8B49A]/30 space-y-4 botanical-shadow">
-            <h2 className="font-serif text-2xl font-semibold text-[#344B35]">Customer Information</h2>
+          <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#A8B49A]/30 space-y-4 botanical-shadow">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#344B35]">Customer Information</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <input
                 type="text"
@@ -586,8 +586,8 @@ function CheckoutContent() {
         </div>
 
         {/* Right: Order Summary & Payment */}
-        <div className="lg:col-span-5">
-          <div className="bg-white rounded-2xl p-6 border border-[#A8B49A]/30 space-y-5 botanical-shadow sticky top-28">
+        <div className="lg:col-span-5 min-w-0">
+          <div className="bg-white rounded-2xl p-4 sm:p-6 border border-[#A8B49A]/30 space-y-5 botanical-shadow sticky top-28">
             <h2 className="font-serif text-2xl font-semibold text-[#344B35]">Order Summary</h2>
 
             <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
@@ -633,7 +633,7 @@ function CheckoutContent() {
             {/* Coupon */}
             <div className="space-y-2">
               <div className="flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-0">
                   <Tag className="w-4 h-4 text-[#66734B] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"

@@ -56,9 +56,9 @@ export function SearchModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#344B35]/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 px-4">
+    <div className="fixed inset-0 z-50 bg-[#344B35]/50 backdrop-blur-sm flex items-start justify-center pt-12 sm:pt-24 px-3 sm:px-4">
       <div className="bg-[#F8F4E9] w-full max-w-2xl rounded-2xl shadow-2xl border border-[#A8B49A]/40 overflow-hidden">
-        <form onSubmit={handleSubmit} className="flex items-center gap-3 px-5 py-4 bg-white border-b border-[#A8B49A]/30">
+        <form onSubmit={handleSubmit} className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-3 sm:py-4 bg-white border-b border-[#A8B49A]/30">
           <Search className="w-5 h-5 text-[#66734B]" />
           <input
             type="text"
@@ -78,7 +78,7 @@ export function SearchModal() {
           </button>
         </form>
 
-        <div className="p-4 max-h-96 overflow-y-auto">
+        <div className="p-3 sm:p-4 max-h-[70vh] sm:max-h-96 overflow-y-auto">
           {loading && <p className="text-sm text-[#66734B] py-4 text-center">Searching MAATIRO collection...</p>}
           {!loading && query.trim() && results.length === 0 && (
             <p className="text-sm text-[#66734B] py-4 text-center">

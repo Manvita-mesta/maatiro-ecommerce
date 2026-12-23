@@ -104,8 +104,8 @@ function ShopContent() {
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto">
+          <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 text-[#66734B] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -115,31 +115,33 @@ function ShopContent() {
                 setPage(1);
               }}
               placeholder="Search products..."
-              className="pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#A8B49A]/40 text-sm outline-none focus:border-[#344B35] w-56"
+              className="pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#A8B49A]/40 text-sm outline-none focus:border-[#344B35] w-full"
             />
           </div>
 
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-full bg-white border border-[#A8B49A]/40 px-4 py-2.5 text-sm text-[#344B35] outline-none focus:border-[#344B35]"
-          >
-            <option value="newest">Sort: Newest</option>
-            <option value="featured">Sort: Featured</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-          </select>
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3">
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(1);
+              }}
+              className="w-full sm:w-auto rounded-full bg-white border border-[#A8B49A]/40 px-3 sm:px-4 py-2.5 text-xs sm:text-sm text-[#344B35] outline-none focus:border-[#344B35]"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="featured">Sort: Featured</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
 
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#A8B49A]/40 px-4 py-2.5 text-sm font-medium text-[#344B35] hover:bg-[#F3EBDD] transition-colors"
-          >
-            <SlidersHorizontal className="w-4 h-4" /> Filters {filtersOpen ? "▲" : "▼"}
-          </button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((p) => !p)}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-white border border-[#A8B49A]/40 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium text-[#344B35] hover:bg-[#F3EBDD] transition-colors"
+            >
+              <SlidersHorizontal className="w-4 h-4" /> Filters {filtersOpen ? "▲" : "▼"}
+            </button>
+          </div>
         </div>
       </div>
 

@@ -37,20 +37,20 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40">
       {/* Announcement Bar */}
-      <div className="bg-[#344B35] text-[#F8F4E9] text-center py-2 px-4 text-xs tracking-[0.14em] uppercase font-medium">
+      <div className="bg-[#344B35] text-[#F8F4E9] text-center py-2 px-3 sm:px-4 text-[10px] sm:text-xs tracking-[0.1em] sm:tracking-[0.14em] uppercase font-medium">
         {storeSettings.announcementText || "Rooted in Nature. Crafted with Care."}
       </div>
 
       {/* Main Sticky Navigation */}
       <nav className="bg-[#F8F4E9]/95 backdrop-blur-md border-b border-[#A8B49A]/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-1.5 sm:gap-4">
           {/* Mobile menu toggle */}
           <button
             onClick={() => setMobileOpen((p) => !p)}
-            className="lg:hidden p-2 rounded-lg text-[#344B35] hover:bg-[#F3EBDD]"
+            className="lg:hidden p-1.5 sm:p-2 rounded-lg text-[#344B35] hover:bg-[#F3EBDD] shrink-0"
             aria-label="Toggle navigation menu"
           >
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
           </button>
 
           {/* Brand Logo */}
@@ -133,10 +133,10 @@ export function Navbar() {
           </div>
 
           {/* Right Icons */}
-          <div className="flex items-center gap-1 sm:gap-2.5 text-[#344B35]">
+          <div className="flex items-center gap-0.5 sm:gap-2.5 text-[#344B35] shrink-0">
             <button
               onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
               aria-label="Search products"
             >
               <Search className="w-5 h-5" />
@@ -144,7 +144,7 @@ export function Navbar() {
 
             <Link
               href="/wishlist"
-              className="relative p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
+              className="relative p-1.5 sm:p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
               aria-label="Wishlist"
             >
               <Heart className="w-5 h-5" />
@@ -157,7 +157,7 @@ export function Navbar() {
 
             <Link
               href={user ? "/account" : "/login"}
-              className="p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
               aria-label={user ? "My Account" : "Sign In"}
               title={user ? user.fullName : "Sign In"}
             >
@@ -166,7 +166,7 @@ export function Navbar() {
 
             <Link
               href="/cart"
-              className="relative p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
+              className="relative p-1.5 sm:p-2 rounded-full hover:bg-[#F3EBDD] transition-colors"
               aria-label="Shopping Cart"
             >
               <ShoppingBag className="w-5 h-5" />
@@ -236,23 +236,27 @@ export function Navbar() {
           <Store className="w-4 h-4 mb-0.5" />
           Shop
         </Link>
-        <Link href="/wishlist" className={`relative flex flex-col items-center justify-center py-1 ${pathname === "/wishlist" ? "text-[#B28A42]" : ""}`}>
-          <Heart className="w-4 h-4 mb-0.5" />
+        <Link href="/wishlist" className={`flex flex-col items-center justify-center py-1 ${pathname === "/wishlist" ? "text-[#B28A42]" : ""}`}>
+          <span className="relative inline-flex">
+            <Heart className="w-4 h-4 mb-0.5" />
+            {wishlist.length > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#B28A42] text-white text-[9px] font-semibold flex items-center justify-center">
+                {wishlist.length}
+              </span>
+            )}
+          </span>
           Wishlist
-          {wishlist.length > 0 && (
-            <span className="absolute top-0.5 right-3 min-w-[14px] h-[14px] px-1 rounded-full bg-[#B28A42] text-white text-[9px] font-semibold flex items-center justify-center">
-              {wishlist.length}
-            </span>
-          )}
         </Link>
-        <Link href="/cart" className={`relative flex flex-col items-center justify-center py-1 ${pathname === "/cart" ? "text-[#B28A42]" : ""}`}>
-          <ShoppingBag className="w-4 h-4 mb-0.5" />
+        <Link href="/cart" className={`flex flex-col items-center justify-center py-1 ${pathname === "/cart" ? "text-[#B28A42]" : ""}`}>
+          <span className="relative inline-flex">
+            <ShoppingBag className="w-4 h-4 mb-0.5" />
+            {cart.totalItems > 0 && (
+              <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#344B35] text-[#F8F4E9] text-[9px] font-semibold flex items-center justify-center">
+                {cart.totalItems}
+              </span>
+            )}
+          </span>
           Cart
-          {cart.totalItems > 0 && (
-            <span className="absolute top-0.5 right-3 min-w-[14px] h-[14px] px-1 rounded-full bg-[#344B35] text-[#F8F4E9] text-[9px] font-semibold flex items-center justify-center">
-              {cart.totalItems}
-            </span>
-          )}
         </Link>
         <Link href={user ? "/account" : "/login"} className={`flex flex-col items-center justify-center py-1 ${pathname === "/account" || pathname === "/login" ? "text-[#B28A42]" : ""}`}>
           <User className="w-4 h-4 mb-0.5" />

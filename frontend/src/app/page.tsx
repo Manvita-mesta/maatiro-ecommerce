@@ -82,14 +82,14 @@ export default function HomePage() {
       )}
 
       {/* B. Hero Section */}
-      <section className="relative bg-[#F3EBDD] overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#A8B49A]/40 text-[11px] uppercase tracking-[0.22em] text-[#66734B] font-semibold">
-              <Leaf className="w-3.5 h-3.5 text-[#B28A42]" />
+      <section className="relative bg-[#F3EBDD]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-22 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-6 min-w-0 space-y-5 sm:space-y-6">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#A8B49A]/40 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#66734B] font-semibold">
+              <Leaf className="w-3.5 h-3.5 text-[#B28A42] shrink-0" />
               {storeSettings.tagline || "PURE BY NATURE"}
             </span>
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-[#344B35] leading-[1.08]">
+            <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-semibold text-[#344B35] leading-[1.08]">
               {storeSettings.heroHeading || "Nature's Goodness, Crafted for You."}
             </h1>
             <p className="text-base sm:text-lg text-[#66734B] leading-relaxed max-w-xl">
@@ -113,15 +113,15 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 grid grid-cols-12 gap-4 items-center">
-            <div className="col-span-7 rounded-3xl overflow-hidden shadow-xl border border-white/60 aspect-[4/4.3]">
+          <div className="lg:col-span-6 min-w-0 grid grid-cols-12 gap-2.5 sm:gap-4 items-center">
+            <div className="col-span-7 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-white/60 aspect-[4/4.3]">
               <img
                 src={resolveAssetUrl(storeSettings.heroImageUrl || "/images/brand/brand-book.jpg")}
                 alt="MAATIRO – The Brand Book, Rooted in Nature"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="col-span-5 space-y-4">
+            <div className="col-span-5 space-y-2.5 sm:space-y-4">
               <div className="rounded-2xl overflow-hidden shadow-lg border border-white/60 aspect-square">
                 <img
                   src="/images/products/neem-aloe-vera-soap.jpg"
@@ -174,12 +174,12 @@ export default function HomePage() {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </div>
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <h3 className="font-serif text-lg font-semibold text-[#344B35] group-hover:text-[#B28A42] transition-colors">
+              <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2 sm:gap-3 min-w-0">
+                <div className="min-w-0">
+                  <h3 className="font-serif text-sm sm:text-lg font-semibold text-[#344B35] group-hover:text-[#B28A42] transition-colors leading-snug">
                     {cat.name}
                   </h3>
-                  <p className="text-xs text-[#66734B] mt-1.5 line-clamp-2 leading-relaxed">
+                  <p className="text-[11px] sm:text-xs text-[#66734B] mt-1 sm:mt-1.5 line-clamp-2 leading-relaxed">
                     {cat.description}
                   </p>
                 </div>
@@ -235,9 +235,9 @@ export default function HomePage() {
       </section>
 
       {/* E. Brand Story Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-6 min-w-0 grid grid-cols-2 gap-3 sm:gap-4">
             <div className="rounded-3xl overflow-hidden shadow-lg aspect-[3/4]">
               <img
                 src="/images/brand/artisan-honey.jpg"
@@ -329,13 +329,13 @@ export default function HomePage() {
       </section>
 
       {/* G. Promotional Banner */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="rounded-3xl bg-[#F3EBDD] border border-[#A8B49A]/35 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center botanical-shadow">
-          <div className="lg:col-span-6 p-8 sm:p-12 space-y-5">
+          <div className="lg:col-span-6 min-w-0 p-5 sm:p-12 space-y-4 sm:space-y-5">
             <span className="text-xs uppercase tracking-[0.2em] text-[#B28A42] font-semibold">
               Herbal Soap Collection
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#344B35]">
+            <h2 className="font-serif text-2xl sm:text-4xl font-semibold text-[#344B35]">
               {storeSettings.promotionalBannerTitle || "Handmade Herbal Soap Collection"}
             </h2>
             <p className="text-sm sm:text-base text-[#66734B] leading-relaxed">
@@ -351,16 +351,16 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="lg:col-span-6 grid grid-cols-2 gap-3 p-4 sm:p-6">
+          <div className="lg:col-span-6 min-w-0 grid grid-cols-2 gap-2.5 sm:gap-3 p-4 sm:p-6">
             <img
               src="/images/products/dtan-herbal-soap.jpg"
               alt="MAATIRO D-Tan Herbal Soap Box"
-              className="rounded-2xl w-full h-56 object-cover shadow-md"
+              className="rounded-2xl w-full h-36 sm:h-56 object-cover shadow-md"
             />
             <img
               src="/images/products/detox-charcoal-soap.jpg"
               alt="MAATIRO Detox Charcoal Herbal Soap Box"
-              className="rounded-2xl w-full h-56 object-cover shadow-md"
+              className="rounded-2xl w-full h-36 sm:h-56 object-cover shadow-md"
             />
           </div>
         </div>
@@ -412,7 +412,7 @@ export default function HomePage() {
 
       {/* I. Newsletter Subscription */}
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        <div className="rounded-3xl bg-white border border-[#A8B49A]/35 p-8 sm:p-12 text-center botanical-shadow space-y-4">
+        <div className="rounded-3xl bg-white border border-[#A8B49A]/35 p-5 sm:p-12 text-center botanical-shadow space-y-4">
           <p className="text-xs uppercase tracking-[0.22em] text-[#B28A42] font-semibold">
             Stay Connected
           </p>

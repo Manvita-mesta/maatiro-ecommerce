@@ -30,9 +30,9 @@ export function FloatingWhatsApp() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+    <div className="fixed bottom-20 sm:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-3">
       {open && (
-        <div className="w-76 sm:w-80 rounded-2xl bg-white border border-[#A8B49A]/40 shadow-2xl overflow-hidden">
+        <div className="w-[calc(100vw-1.5rem)] max-w-80 rounded-2xl bg-white border border-[#A8B49A]/40 shadow-2xl overflow-hidden">
           <div className="bg-[#344B35] text-[#F8F4E9] px-4 py-3.5 flex items-center justify-between">
             <div>
               <p className="font-serif text-base font-semibold tracking-wide">MAATIRO Support</p>

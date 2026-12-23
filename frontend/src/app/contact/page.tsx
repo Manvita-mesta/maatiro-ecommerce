@@ -45,8 +45,8 @@ export default function ContactPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Contact Details & Map */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
+        <div className="lg:col-span-5 min-w-0 space-y-6">
+          <div className="bg-white rounded-3xl p-5 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-5">
             <h2 className="font-serif text-2xl font-semibold text-[#344B35]">Business Information</h2>
 
             <div className="space-y-4 text-sm text-[#66734B]">
@@ -121,8 +121,8 @@ export default function ContactPage() {
         </div>
 
         {/* Contact Form */}
-        <div className="lg:col-span-7">
-          <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-4">
+        <div className="lg:col-span-7 min-w-0">
+          <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-5 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-4">
             <h2 className="font-serif text-2xl font-semibold text-[#344B35]">Send Us a Message</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <input

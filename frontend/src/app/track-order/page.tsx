@@ -48,7 +48,7 @@ export default function TrackOrderPage() {
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#344B35]">Track Your Order</h1>
       </div>
 
-      <form onSubmit={handleTrack} className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-4">
+      <form onSubmit={handleTrack} className="bg-white rounded-3xl p-4 sm:p-8 border border-[#A8B49A]/35 botanical-shadow space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <input
             type="text"
@@ -78,12 +78,12 @@ export default function TrackOrderPage() {
       </form>
 
       {order && (
-        <div className="bg-white rounded-3xl p-6 border border-[#A8B49A]/35 botanical-shadow space-y-5">
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#A8B49A]/35 botanical-shadow space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <PackageCheck className="w-6 h-6 text-[#B28A42]" />
-              <div>
-                <h2 className="font-serif text-2xl font-semibold text-[#344B35]">{order.orderNumber}</h2>
+            <div className="flex items-center gap-2 min-w-0">
+              <PackageCheck className="w-6 h-6 text-[#B28A42] shrink-0" />
+              <div className="min-w-0">
+                <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#344B35] break-all">{order.orderNumber}</h2>
                 <p className="text-xs text-[#66734B]">{new Date(order.createdAt).toLocaleString()}</p>
               </div>
             </div>

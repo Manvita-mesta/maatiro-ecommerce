@@ -2,11 +2,10 @@ import React from "react";
 
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="inline-flex items-center gap-2.5 select-none">
+    <div className="inline-flex items-center gap-2 sm:gap-2.5 select-none">
       {/* Authentic MAATIRO double-leaf emblem */}
       <svg
-        width={compact ? 32 : 38}
-        height={compact ? 32 : 38}
+        className={compact ? "w-7 h-7 sm:w-8 sm:h-8 shrink-0" : "w-7 h-7 sm:w-[38px] sm:h-[38px] shrink-0"}
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -30,10 +29,10 @@ export function BrandLogo({ compact = false }: { compact?: boolean }) {
         />
       </svg>
       <div className="flex flex-col leading-none">
-        <span className="font-serif text-xl sm:text-2xl font-semibold tracking-[0.18em] text-[#344B35]">
+        <span className="font-serif text-base sm:text-2xl font-semibold tracking-[0.12em] sm:tracking-[0.18em] text-[#344B35]">
           MAATIRO
         </span>
-        <span className="text-[9px] sm:text-[10px] tracking-[0.28em] text-[#B28A42] font-medium mt-0.5">
+        <span className="text-[8px] sm:text-[10px] tracking-[0.2em] sm:tracking-[0.28em] text-[#B28A42] font-medium mt-0.5">
           PURE BY NATURE
         </span>
       </div>

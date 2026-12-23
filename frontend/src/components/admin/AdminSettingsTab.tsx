@@ -54,7 +54,7 @@ export function AdminSettingsTab() {
     <div className="space-y-8">
       <form onSubmit={handleSaveStore} className="space-y-4">
         <h3 className="font-serif text-xl font-semibold text-[#344B35]">Store, Contact &amp; Banner Settings</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm [&>div]:min-w-0">
           <div>
             <label className="block text-xs font-semibold text-[#66734B] mb-1">Announcement Bar Text</label>
             <input value={store.announcementText} onChange={(e) => setStore({ ...store, announcementText: e.target.value })} className="w-full rounded-xl border border-[#A8B49A]/50 bg-[#F8F4E9] px-3 py-2.5" />

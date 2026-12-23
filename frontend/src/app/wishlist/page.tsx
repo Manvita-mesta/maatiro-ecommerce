@@ -78,9 +78,9 @@ export default function WishlistPage() {
                 </button>
               </div>
 
-              <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <Link href={`/products/${item.productSlug}`} onClick={(e) => e.stopPropagation()} className="font-serif text-base sm:text-lg font-semibold text-[#344B35] hover:text-[#B28A42] line-clamp-1">
+              <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0">
+                <div className="min-w-0">
+                  <Link href={`/products/${item.productSlug}`} onClick={(e) => e.stopPropagation()} className="font-serif text-sm sm:text-lg font-semibold text-[#344B35] hover:text-[#B28A42] line-clamp-1">
                     {item.productName}
                   </Link>
                   {item.variantName && (
